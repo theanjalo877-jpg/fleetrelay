@@ -1266,7 +1266,7 @@ function schoolAction(action){
  }else{return;}
  render();
 }
-function drawSchool(dt){
+function drawSchool(dt,paint=true){
  map.classList.toggle('map-paused',paused);
  if(schoolDirection==='morning'&&['pickup','traffic','dropoff','walk'].includes(schoolPhase))schoolClock+=dt;
  if(schoolPhase==='pickup'&&dt){
@@ -1291,7 +1291,7 @@ function drawSchool(dt){
   schoolProgress=Math.min(1,schoolProgress+dt/routeSeconds(schoolLegs()[schoolLeg],48));
   if(schoolProgress===1)schoolAction('home-stop');
  }
- if(!schoolLayer)return;
+ if(!schoolLayer||!paint)return;
  const feeder=schoolFleet[1],feederMarker=schoolMarkers.get(feeder.id);
  const feederPosition=roadPoint(feeder.allocation.path,schoolDirection==='home'?1:allocationProgress(feeder.allocation,schoolClock));
  if(feederMarker&&!feederMarker.getLatLng().equals(feederPosition,0))feederMarker.setLatLng(feederPosition);
@@ -1401,7 +1401,17 @@ $('workspaceView').onchange=event=>{
  else if(requested==='school'){tab='response';render();$('panel').scrollTop=0;}
 };
 $('toolsMenu').addEventListener('click',event=>{if(event.target.closest('button'))$('toolsMenu').open=false;});
-function frame(t){const dt=last?Math.min((t-last)/1000,.1):0;last=t;if(mode==='school'){drawSchool(paused||document.hidden?0:dt);if(t-renderTime>450){renderTime=t;updateMetrics();}requestAnimationFrame(frame);return;}const previous=state.bus+'|'+state.tow;if(!paused&&!document.hidden){drawTime+=dt;FleetEngine.tick(state,dt);}draw();if(previous!==state.bus+'|'+state.tow)render();if(t-renderTime>500){renderTime=t;updateMetrics();$('clock').textContent=FleetEngine.clock(state);for(const k of ['bus','tow']){document.querySelectorAll('[data-progress="'+k+'"]').forEach(e=>e.style.width=(state[k+'Progress']*100)+'%');const e=document.querySelector('[data-remaining="'+k+'"]');if(e&&state[k]==='enroute')e.textContent=Math.ceil((1-state[k+'Progress'])*(state.durations?.[k]??(k==='bus'?28:38)))+' s at 6× · '+responseSpeed(k)+' km/h modelled';}}requestAnimationFrame(frame);}render();setupMap();if(location.hash==='#school-day')openSchoolDay();else if(location.hash==='#school-drill')switchMode();requestAnimationFrame(frame);
+let mapVisible=false, simulationFrame=0;
+new IntersectionObserver(([entry])=>{mapVisible=entry.isIntersecting;}).observe(map);
+function frame(t){const dt=last?Math.min((t-last)/1000,.1):0;last=t;if(mode==='school'){drawSchool(paused?0:dt,mapVisible);if(t-renderTime>450){renderTime=t;updateMetrics();}simulationFrame=requestAnimationFrame(frame);return;}const previous=state.bus+'|'+state.tow;if(!paused&&!document.hidden){drawTime+=dt;FleetEngine.tick(state,dt);}if(mapVisible)draw();if(previous!==state.bus+'|'+state.tow)render();if(t-renderTime>500){renderTime=t;updateMetrics();$('clock').textContent=FleetEngine.clock(state);for(const k of ['bus','tow']){document.querySelectorAll('[data-progress="'+k+'"]').forEach(e=>e.style.width=(state[k+'Progress']*100)+'%');const e=document.querySelector('[data-remaining="'+k+'"]');if(e&&state[k]==='enroute')e.textContent=Math.ceil((1-state[k+'Progress'])*(state.durations?.[k]??(k==='bus'?28:38)))+' s at 6× · '+responseSpeed(k)+' km/h modelled';}}simulationFrame=requestAnimationFrame(frame);}
+render();setupMap();if(location.hash==='#school-day')openSchoolDay();else if(location.hash==='#school-drill')switchMode();
+function syncSimulation(){
+ cancelAnimationFrame(simulationFrame);
+ last=0;
+ if(!document.hidden)simulationFrame=requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',syncSimulation);
+syncSimulation();
 </script>
 <script type="module">
 const fallback=document.querySelector('.fleet-motion');
@@ -1493,10 +1503,12 @@ try {
   camera.top=vertical;camera.bottom=-vertical;camera.updateProjectionMatrix();
   renderer.setSize(width,height,false);
  }
- resize();new ResizeObserver(resize).observe(renderer.domElement);
+ resize();
  let elapsed=0,last=performance.now();
- renderer.setAnimationLoop(now=>{
-  if(!document.querySelector('.map-paused')&&!reduced.matches)elapsed+=Math.min(.05,(now-last)/1000);
+ let previewVisible=false;
+ const mapElement=document.getElementById('map');
+ function drawPreview(now){
+  if(!mapElement?.classList.contains('map-paused')&&!reduced.matches)elapsed+=Math.min(.05,(now-last)/1000);
   last=now;
   const run=camera.right+4;
   for(const [index,vehicle] of [bus,truck].entries()){
@@ -1511,7 +1523,19 @@ try {
    });
   }
   renderer.render(scene,camera);
- });
+ }
+ function syncPreview(){
+  last=performance.now();
+  renderer.setAnimationLoop(previewVisible&&!document.hidden&&!reduced.matches?drawPreview:null);
+  if(previewVisible&&reduced.matches)drawPreview(last);
+ }
+ new IntersectionObserver(([entry])=>{previewVisible=entry.isIntersecting;syncPreview();}).observe(renderer.domElement);
+ new ResizeObserver(()=>{
+  resize();
+  if(previewVisible&&reduced.matches)drawPreview(performance.now());
+ }).observe(renderer.domElement);
+ document.addEventListener('visibilitychange',syncPreview);
+ reduced.addEventListener('change',syncPreview);
 } catch {
  document.querySelector('.fleet-scene')?.remove();
  fallback.hidden=false;
