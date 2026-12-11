@@ -127,6 +127,8 @@ body:has(.map-paused) .fleet-brand *{animation-play-state:paused}
 @keyframes exhaust-drift{0%{transform:translate(0,0) scale(.7);opacity:.6}100%{transform:translate(-8px,-4px) scale(2.4);opacity:0}}
 body:has(.map-paused) .fleet-motion *{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){.motion-bus{transform:translateX(100px)}.motion-tow{transform:translateX(232px)}.exhaust{display:none}}
+.viewseg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:11px;background:#eef1e9}.viewseg button{min-height:30px;padding:5px 11px;font-size:12px;font-weight:700;border:0;border-radius:8px;background:transparent;white-space:nowrap}.viewseg button.on{background:var(--ink);color:#fff}
+@media(max-width:760px){.header-right{flex-wrap:wrap;row-gap:6px}.viewseg{order:-1;flex:1 1 100%}.viewseg button{flex:1;padding:6px 8px;font-size:12px}}
 .header-right{flex:none}.header-right select,.header-right summary{font:inherit;font-size:12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);cursor:pointer}
 .header-right details{position:relative}.fleet-menu{display:grid;gap:5px;position:absolute;right:0;top:calc(100% + 6px);min-width:140px;padding:7px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:var(--shadow)}
 .workspace{--map-height:clamp(530px,67dvh,760px);height:auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,355px);grid-template-rows:var(--map-height) auto auto;gap:12px;padding:12px;overflow:visible}
@@ -319,6 +321,7 @@ License: GPL-2+
   </g>
  </svg>
  <nav class="header-right" aria-label="FleetRelay workspaces">
+  <div class="viewseg" id="views" role="group" aria-label="View"><button type="button" data-view="map" aria-pressed="false">UAE Live Map</button><button type="button" data-view="dispatch" class="on" aria-pressed="true">Dispatch Desk</button></div>
   <span class="mode-badge sim" title="Fictional fleet, fictional drivers, accelerated clock">SIMULATION</span>
   <select id="workspaceView" aria-label="Workspace"><option value="breakdown">Breakdown</option><option value="school">School day</option><option value="parking">Parking &amp; returns</option></select>
   <a class="live-desk-link" href="https://fleetrelay-map.unhurriedsky8.chatgpt.site/live" target="_blank" rel="noopener">Live Desk · GPS ↗</a>
@@ -1629,6 +1632,15 @@ try {
  document.querySelector('.fleet-scene')?.remove();
  fallback.hidden=false;
 }
+</script>
+<script>
+// Switch to the UAE Live Map: inside the Streamlit shell drive its (hidden) view control, elsewhere link to the page.
+document.getElementById('views').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-view]');if(!b||b.dataset.view!=='map')return;
+ try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='UAE Live Map');if(btn){btn.click();return;}}}catch(err){}
+ const file=/\.html?$/.test(location.pathname)||location.protocol==='file:';
+ location.href=file?'fleet3d.html':'/map';
+});
 </script>
 </body></html>
 

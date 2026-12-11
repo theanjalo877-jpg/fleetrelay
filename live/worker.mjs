@@ -172,7 +172,7 @@ export default {async fetch(request,env){
   if(path==='/live'||path==='/driver')return asset(clientHTML,'text/html; charset=utf-8');
   if(path==='/al_ain_map.json')return asset(mapJSON,'application/json; charset=utf-8');
   if(path==='/'||path==='/demo')return asset(demoHTML,'text/html; charset=utf-8');
-  if(path==='/3d')return asset(command3dHTML,'text/html; charset=utf-8');
+  if(path==='/map'||path==='/3d')return asset(command3dHTML,'text/html; charset=utf-8');
   if(vendor[path])return asset(vendor[path][0],vendor[path][1]);
   return new Response('Page not found',{status:404});
 }};

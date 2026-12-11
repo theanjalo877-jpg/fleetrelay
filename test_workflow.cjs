@@ -177,4 +177,40 @@ check(()=>{
  }
  assert.ok(passes>=20,'expected many roundabout passes, got '+passes);
 });
+
+// ---------- UAE Live Map: arc-length kinematics (Kine) ----------
+check(()=>{
+ const page=fs.readFileSync(__dirname+'/fleet3d.html','utf8');
+ const K=vm.runInNewContext(page.split('/* KINE_START */')[1].split('/* KINE_END */')[0]+';Kine');
+ const d=JSON.parse(fs.readFileSync(__dirname+'/data/uae_routes.json','utf8'));
+ const R=Object.fromEntries(d.routes.map(r=>[r.id,r]));
+ const rings=d.roundabouts.map(r=>{const [x,y]=K.proj(...r.center);return {x,y,r:r.radius};});
+ const cases=[['AJ-S1','AJ-S2','AJ-S3','AJ-H1','AJ-H2','AJ-H3'],['RESP-R01','GARAGE'],['RESP-B07','ONWARD-1','ONWARD-2','ONWARD-3'],['IS-F4']];
+ let ringSamples=0;
+ for(const ids of cases){
+  if(!ids.every(i=>R[i]))continue;
+  const p=K.build(ids.map(i=>({points:R[i].points,tag:i})),{rings});
+  // densified road centreline: every step <= 8 m, including the wrap back to the start (closed circuit, no teleport)
+  for(let i=0;i<p.N;i++){const j=(i+1)%p.N;assert.ok(Math.hypot(p.x[j]-p.x[i],p.y[j]-p.y[i])<=8,ids[0]+' step > 8 m');}
+  const st=K.start(p,.3);let prev=K.pose(p,st.s);
+  for(let t=0;t<3000;t+=1/15){
+   K.step(p,st,4/15); // 4x sim speed at 15 fps
+   const cur=K.pose(p,st.s);
+   assert.ok(Math.hypot(cur.x-prev.x,cur.y-prev.y)<=16.7*4/15+0.5,ids[0]+' frame jump');
+   for(const r of rings)if(Math.hypot(cur.x-r.x,cur.y-r.y)<r.r){ringSamples++;assert.ok(st.v<=.35*16.7+0.05,ids[0]+' too fast in roundabout');}
+   prev=cur;
+  }
+  assert.ok(st.odo>p.total,ids[0]+' should complete a lap');
+ }
+ assert.ok(ringSamples>0,'expected roundabout samples');
+ assert.ok(Math.abs(K.lerpAngle(3.1,-3.1,.5))>3,'lerpAngle must take the short way round');
+});
+check(()=>{
+ // UI labels never say "3D"
+ for(const f of ['fleet3d.html','fleetrelay.html','app.py']){
+  const t=fs.readFileSync(__dirname+'/'+f,'utf8').replace(/<script[\s\S]*?<\/script>/g,'').replace(/<style[\s\S]*?<\/style>/g,'');
+  const visible=f.endsWith('.py')?t.match(/"[^"\n]*"/g).join(' '):t.replace(/<[^>]+>/g,' ')+' '+(t.match(/(?:aria-label|title)="[^"]*"/g)||[]).join(' ');
+  assert.ok(!/\b3D\b/.test(visible),f+' shows "3D" in UI text');
+ }
+});
 console.log(`${tests} workflow checks passed`);

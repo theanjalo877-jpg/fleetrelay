@@ -3,20 +3,22 @@ import streamlit as st
 from fleetassets import page
 
 st.set_page_config(page_title="FleetRelay | Fleet response demo", page_icon="↗", layout="wide", initial_sidebar_state="collapsed")
+# The pages carry their own header with the UAE Live Map / Dispatch Desk toggle. That toggle drives the
+# segmented control below, which stays in the DOM for state but is moved off-screen so nothing overlaps.
 st.html('''<style>
 .stApp,[data-testid="stAppViewContainer"]{background:#07080A!important}
 [data-testid="stMainBlockContainer"]{max-width:100%!important;padding:0!important}
 [data-testid="stVerticalBlock"]{gap:0!important}
 [data-testid="stHeader"]{display:none!important}
-.st-key-fr_nav{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:999;width:auto!important}
-.st-key-fr_nav [data-testid="stButtonGroup"]{background:#07080Acc;border-radius:12px;padding:3px;backdrop-filter:blur(10px)}
+.st-key-fr_nav{position:fixed!important;left:-10000px!important;top:0;width:1px!important;height:1px!important;overflow:hidden}
 iframe[title^="FleetRelay"]{display:block;width:100%!important;height:100dvh!important;min-height:640px;border:0!important}
 [data-testid="stElementContainer"]:has(iframe){height:100dvh!important;min-height:640px}
 </style>''')
 
-VIEWS = {"3D Command (UAE)": "fleet3d.html", "Dispatcher simulator": "fleetrelay.html"}
+VIEWS = {"UAE Live Map": "fleet3d.html", "Dispatch Desk": "fleetrelay.html"}
+start = "Dispatch Desk" if st.query_params.get("view") == "dispatch" else "UAE Live Map"
 with st.container(key="fr_nav"):
-    choice = st.segmented_control("View", list(VIEWS), default="3D Command (UAE)", label_visibility="collapsed") or "3D Command (UAE)"
+    choice = st.segmented_control("View", list(VIEWS), default=start, label_visibility="collapsed") or start
 
 
 @st.cache_data(show_spinner=False)

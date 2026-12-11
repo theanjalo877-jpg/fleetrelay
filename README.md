@@ -15,15 +15,26 @@ A map-first portfolio prototype showing how a passenger-transport operator could
 
 Try declining the first backup request to see the alternative recommendation. Declining both suitable drivers requires manual follow-up. Declining recovery requires a simulated availability recheck.
 
-## 3D Command (UAE)
+## UAE Live Map
 
-`fleet3d.html` is a scroll story and command map, and it opens first in the Streamlit app.
+`fleet3d.html` is a scroll story and the UAE Live Map. It opens first in the Streamlit app; the header toggle
+switches to the **Dispatch Desk** (`fleetrelay.html`). `?view=dispatch` opens the desk directly. The Worker serves the
+map at `/map` (and `/3d` for old links).
 
 - **Scroll-to-zoom hero.** A generic 52-seat heavy-duty school bus (no manufacturer badge) drives in. The camera
   zooms onto its face, orbits along the side as a replacement bus pulls alongside, then rises to an aerial view.
-  Livery chips switch the bus between the generic amber and each demo school's colours.
-- **3D map.** MapLibre GL with a Three.js vehicle layer. Every school's buses carry that school's (fictional) livery,
-  with backup vans and recovery flatbeds alongside.
+  The model follows the UAE heavy-duty school coach in the reference photos (raked one-piece windscreen, LED board,
+  bull-horn mirrors, kerb-side front door, stop arm, twin rear tyres). Livery chips switch between school yellow and
+  each demo school's colours.
+- **Live map.** MapLibre GL with a Three.js vehicle layer. Every school's buses carry that school's (fictional) livery,
+  with a backup van and an amber recovery flatbed alongside.
+  - Motion (`Kine` in `fleet3d.html`): each vehicle drives a closed circuit of road legs, densified into uniform 6 m
+    centreline steps (Catmull-Rom, so roundabout arcs stay round), advanced by arc length in sub-steps of at most
+    0.05 s. Speed drops to 35% of cruise in roundabouts and sharp turns and to 25 km/h near school gates; every run
+    ends with a stop. Dead ends and gate turnarounds use a bulb U-turn. Front wheels steer from the yaw rate and all
+    wheels spin by distance.
+  - Each school bus drives its school's full day (three school runs, three home runs). The flatbed drives to the
+    breakdown, loads B12 onto its deck and carries it to the workshop.
   - Online: OpenFreeMap vector tiles with extruded buildings and AWS Terrarium terrain.
   - Offline: the bundled Al Ain road extract.
   - Hover or tap a vehicle to tilt the camera onto it and open its glass card: school/zone, ID, seats, aggregated

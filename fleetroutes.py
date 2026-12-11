@@ -1,4 +1,4 @@
-"""Road-snapped vehicle paths for the FleetRelay 3D command view.
+"""Road-snapped vehicle paths for the FleetRelay UAE Live Map.
 
 The source tracks are precomputed OSRM car routes over OpenStreetMap road
 centrelines (``data/routes_source.json``). This module makes them drive like a
