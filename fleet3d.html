@@ -16,6 +16,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
  background:rgba(7,8,10,.84);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border-bottom:1px solid #ffffff12}
 .navcenter{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:center;align-items:center;min-width:0}
 .navright{display:flex;gap:8px;align-items:center;justify-content:flex-end;min-width:0}
+.drillbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--amber);background:#F2B7051f;color:var(--amber);font:800 12px/1 var(--font);padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}.drillbtn:hover,.drillbtn:focus-visible{background:var(--amber);color:var(--obsidian)}.drillbtn .short{display:none}
 .topnav .seg,.topnav .ctrl{flex:none}.topnav .seg button{white-space:nowrap}
 #views button{font-weight:700;padding:6px 12px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font:800 19px var(--display);letter-spacing:-.03em;white-space:nowrap}
@@ -45,6 +46,7 @@ h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
   margin:0 -12px;padding:0 12px 2px;mask-image:linear-gradient(90deg,#000 92%,transparent)}
  .navcenter::-webkit-scrollbar{display:none}.navcenter .ctrl{display:none}#views{order:-1}
  .brand{font-size:17px}.brand .logo{width:28px;height:28px}.brand{--badge-center:-24px}
+ .drillbtn{padding:7px 10px;font-size:11px}.drillbtn .long{display:none}.drillbtn .short{display:inline}
 }
 /* ---------- hero: bus character scroll-to-zoom ---------- */
 #hero{position:relative;height:460vh}
@@ -128,7 +130,7 @@ footer{padding:50px 6vw 70px;color:var(--muted);font-size:12px;border-top:1px so
   <label class="ctrl glass">Pitch <input id="pitch" type="range" min="0" max="80" value="58" aria-label="Map pitch"></label>
   <div class="seg glass" id="speeds" role="group" aria-label="Playback speed"><button type="button" data-speed="0">Pause</button><button type="button" data-speed="1">1×</button><button type="button" data-speed="4" class="on">4×</button><button type="button" data-speed="12">12×</button></div>
  </nav>
- <div class="navright"><span class="mode-badge sim" id="modeBadge" title="Fictional fleet, fictional drivers, modelled timing">SIMULATION</span></div>
+ <div class="navright"><button type="button" class="drillbtn" id="drillBtn" title="Open the Dispatch Desk and start the B12 breakdown simulation"><span aria-hidden="true">▶</span><span class="long">Simulate breakdown</span><span class="short">Breakdown</span></button><span class="mode-badge sim" id="modeBadge" title="Fictional fleet, fictional drivers, modelled timing">SIMULATION</span></div>
 </header>
 
 <section id="hero" aria-label="FleetRelay story">
@@ -390,11 +392,15 @@ try{localMap=JSON.parse($('localMapData').textContent||'null');}catch(e){}
 const UI={region:'alain',speed:4,map:null,onRegion:null};
 // Switch between the UAE Live Map and the Dispatch Desk. Inside the Streamlit shell the page shares the
 // app's origin, so it drives the app's (visually hidden) view control; elsewhere it links to the page.
-function goView(view){
+function goView(view,drill){
  if(view==='map'){$('mapwrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});return;}
+ // Ask the Dispatch Desk to start the breakdown simulation as soon as it opens.
+ if(drill)try{localStorage.setItem('fr_drill',String(Date.now()));}catch(e){}
  try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='Dispatch Desk');if(btn){btn.click();return;}}}catch(e){}
+ const q='view=dispatch'+(drill?'&drill=1':'');
+ if(window.parent!==window){try{window.open('?'+q,'_top');return;}catch(e){}}
  const file=/\.html?$/.test(location.pathname)||location.protocol==='file:';
- location.href=file?'fleetrelay.html':'/';
+ location.href=file?'fleetrelay.html'+(drill?'#drill':''):'/?'+q;
 }
 function wireHeader(){
  const nav=$('topnav'),setH=()=>document.documentElement.style.setProperty('--navh',nav.offsetHeight+'px');
@@ -409,6 +415,7 @@ function wireHeader(){
  $('pitch').addEventListener('input',e=>UI.map?.easeTo({pitch:+e.target.value,duration:200}));
  $('speeds').addEventListener('click',e=>{const b=e.target.closest('button[data-speed]');if(!b)return;UI.speed=+b.dataset.speed;$('speeds').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
  $('views').addEventListener('click',e=>{const b=e.target.closest('button[data-view]');if(b)goView(b.dataset.view);});
+ $('drillBtn').addEventListener('click',()=>goView('dispatch',true));
 }
 async function loadThree(){
  for(const src of [abs(VENDOR+'three/three.module.min.js'),'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js']){

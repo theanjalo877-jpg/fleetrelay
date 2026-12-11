@@ -17,6 +17,8 @@ iframe[title^="FleetRelay"]{display:block;width:100%!important;height:100dvh!imp
 
 VIEWS = {"UAE Live Map": "fleet3d.html", "Dispatch Desk": "fleetrelay.html"}
 start = "Dispatch Desk" if st.query_params.get("view") == "dispatch" else "UAE Live Map"
+# ?drill=1 opens the Dispatch Desk with the breakdown simulation already started.
+drill = st.query_params.get("drill") == "1"
 with st.container(key="fr_nav"):
     choice = st.segmented_control("View", list(VIEWS), default=start, label_visibility="collapsed") or start
 
@@ -26,4 +28,7 @@ def built(name: str) -> str:
     return page(name)
 
 
-st.iframe(built(VIEWS[choice]), height=1000, alt=f"FleetRelay {choice}")
+html = built(VIEWS[choice])
+if drill and choice == "Dispatch Desk":
+    html = html.replace("<body", '<body data-drill="1"', 1)
+st.iframe(html, height=1000, alt=f"FleetRelay {choice}")

@@ -18,7 +18,7 @@ Try declining the first backup request to see the alternative recommendation. De
 ## UAE Live Map
 
 `fleet3d.html` is a scroll story and the UAE Live Map. It opens first in the Streamlit app; the header toggle
-switches to the **Dispatch Desk** (`fleetrelay.html`). `?view=dispatch` opens the desk directly. The Worker serves the
+switches to the **Dispatch Desk** (`fleetrelay.html`). `?view=dispatch` opens the desk directly; the map's **Simulate breakdown** button (or `?view=dispatch&drill=1`) opens it with the B12 breakdown drill already started. The Worker serves the
 map at `/map` (and `/3d` for old links).
 
 - **Scroll-to-zoom hero.** A generic 52-seat heavy-duty school bus (no manufacturer badge) drives in. The camera

@@ -213,4 +213,10 @@ check(()=>{
   assert.ok(!/\b3D\b/.test(visible),f+' shows "3D" in UI text');
  }
 });
+check(()=>{
+ // The breakdown simulation is reachable from the map in one click, and the desk auto-starts it
+ const map=fs.readFileSync(__dirname+'/fleet3d.html','utf8'),desk=fs.readFileSync(__dirname+'/fleetrelay.html','utf8');
+ assert.ok(map.includes('id="drillBtn"')&&map.includes("goView('dispatch',true)"));
+ assert.ok(desk.includes("localStorage.getItem('fr_drill')")&&desk.includes("doAction('start')"));
+});
 console.log(`${tests} workflow checks passed`);

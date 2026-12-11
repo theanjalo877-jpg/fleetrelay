@@ -1494,6 +1494,10 @@ let mapVisible=false, simulationFrame=0;
 new IntersectionObserver(([entry])=>{mapVisible=entry.isIntersecting;}).observe(map);
 function frame(t){const dt=last?Math.min((t-last)/1000,.1):0;last=t;if(mode==='school'){drawSchool(paused?0:dt,mapVisible);if(t-renderTime>450){renderTime=t;updateMetrics();}simulationFrame=requestAnimationFrame(frame);return;}const previous=state.bus+'|'+state.tow;if(!paused&&!document.hidden){drawTime+=dt;FleetEngine.tick(state,dt);}if(mapVisible)draw();if(previous!==state.bus+'|'+state.tow)render();if(t-renderTime>500){renderTime=t;updateMetrics();$('clock').textContent=FleetEngine.clock(state);for(const k of ['bus','tow']){document.querySelectorAll('[data-progress="'+k+'"]').forEach(e=>e.style.width=(state[k+'Progress']*100)+'%');const e=document.querySelector('[data-remaining="'+k+'"]');if(e&&state[k]==='enroute')e.textContent=Math.ceil((1-state[k+'Progress'])*(state.durations?.[k]??(k==='bus'?28:38)))+' s at 6× · '+responseSpeed(k)+' km/h modelled';}}simulationFrame=requestAnimationFrame(frame);}
 render();setupMap();if(location.hash==='#school-day')openSchoolDay();else if(location.hash==='#school-drill')switchMode();
+// Started from the map's "Simulate breakdown" button (flag set within the last minute), a #drill link or ?drill=1.
+{let go=location.hash==='#drill'||document.body.dataset.drill==='1';
+ try{const t=+localStorage.getItem('fr_drill');if(t&&Date.now()-t<60000)go=true;localStorage.removeItem('fr_drill');}catch(e){}
+ if(go&&!state.incident)doAction('start');}
 function syncSimulation(){
  cancelAnimationFrame(simulationFrame);
  last=0;
@@ -1638,6 +1642,7 @@ try {
 document.getElementById('views').addEventListener('click',e=>{
  const b=e.target.closest('button[data-view]');if(!b||b.dataset.view!=='map')return;
  try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='UAE Live Map');if(btn){btn.click();return;}}}catch(err){}
+ if(window.parent!==window){try{window.open('?view=map','_top');return;}catch(err){}}
  const file=/\.html?$/.test(location.pathname)||location.protocol==='file:';
  location.href=file?'fleet3d.html':'/map';
 });
