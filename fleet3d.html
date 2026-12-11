@@ -392,13 +392,15 @@ try{localMap=JSON.parse($('localMapData').textContent||'null');}catch(e){}
 const UI={region:'alain',speed:4,map:null,onRegion:null};
 // Switch between the UAE Live Map and the Dispatch Desk. Inside the Streamlit shell the page shares the
 // app's origin, so it drives the app's (visually hidden) view control; elsewhere it links to the page.
+// Inside the Streamlit frame (same origin, no top-navigation right): reload the Streamlit page on another view.
+const parentGo=q=>{try{const w=window.parent;w.setTimeout(new w.Function('location.href=location.pathname+'+JSON.stringify('?'+q)),0);return true;}catch(e){return false;}};
 function goView(view,drill){
  if(view==='map'){$('mapwrap').scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});return;}
  // Ask the Dispatch Desk to start the breakdown simulation as soon as it opens.
  if(drill)try{localStorage.setItem('fr_drill',String(Date.now()));}catch(e){}
- try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='Dispatch Desk');if(btn){btn.click();return;}}}catch(e){}
  const q='view=dispatch'+(drill?'&drill=1':'');
- if(window.parent!==window){try{window.open('?'+q,'_top');return;}catch(e){}}
+ try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='Dispatch Desk');if(btn){btn.click();setTimeout(()=>parentGo(q),2500);return;}}}catch(e){}
+ if(window.parent!==window&&parentGo(q))return;
  const file=/\.html?$/.test(location.pathname)||location.protocol==='file:';
  location.href=file?'fleetrelay.html'+(drill?'#drill':''):'/?'+q;
 }

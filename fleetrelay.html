@@ -1638,11 +1638,12 @@ try {
 }
 </script>
 <script>
+const parentGo=q=>{try{const w=window.parent;w.setTimeout(new w.Function('location.href=location.pathname+'+JSON.stringify('?'+q)),0);return true;}catch(e){return false;}};
 // Switch to the UAE Live Map: inside the Streamlit shell drive its (hidden) view control, elsewhere link to the page.
 document.getElementById('views').addEventListener('click',e=>{
  const b=e.target.closest('button[data-view]');if(!b||b.dataset.view!=='map')return;
- try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='UAE Live Map');if(btn){btn.click();return;}}}catch(err){}
- if(window.parent!==window){try{window.open('?view=map','_top');return;}catch(err){}}
+ try{if(window.parent!==window){const btn=[...window.parent.document.querySelectorAll('.st-key-fr_nav button')].find(x=>x.textContent.trim()==='UAE Live Map');if(btn){btn.click();setTimeout(()=>parentGo('view=map'),2500);return;}}}catch(err){}
+ if(window.parent!==window&&parentGo('view=map'))return;
  const file=/\.html?$/.test(location.pathname)||location.protocol==='file:';
  location.href=file?'fleet3d.html':'/map';
 });
