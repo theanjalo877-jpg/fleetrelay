@@ -15,6 +15,58 @@ A map-first portfolio prototype showing how a passenger-transport operator could
 
 Try declining the first backup request to see the alternative recommendation. Declining both suitable drivers requires manual follow-up. Declining recovery requires a simulated availability recheck.
 
+## 3D Command (UAE)
+
+`fleet3d.html` is a scroll story and command map, and it opens first in the Streamlit app.
+
+- **Scroll-to-zoom hero.** A generic 52-seat heavy-duty school bus (no manufacturer badge) drives in. The camera
+  zooms onto its face, orbits along the side as a replacement bus pulls alongside, then rises to an aerial view.
+  Livery chips switch the bus between the generic amber and each demo school's colours.
+- **3D map.** MapLibre GL with a Three.js vehicle layer. Every school's buses carry that school's (fictional) livery,
+  with backup vans and recovery flatbeds alongside.
+  - Online: OpenFreeMap vector tiles with extruded buildings and AWS Terrarium terrain.
+  - Offline: the bundled Al Ain road extract.
+  - Hover or tap a vehicle to tilt the camera onto it and open its glass card: school/zone, ID, seats, aggregated
+    load, next run window, GPS freshness and SIMULATED status.
+  - Region buttons jump to the UAE overview, Al Ain, Abu Dhabi, Dubai, Sharjah and the Northern Emirates.
+  - Abu Dhabi, Dubai and Sharjah only show parked demo vehicles at pins marked `DEMO PIN — VERIFY BEFORE PILOT`.
+- **Routing.** `python fleetroutes.py` rebuilds `data/uae_routes.json` from the precomputed OSRM tracks in
+  `data/routes_source.json`.
+  - Roundabouts found in the bundled road rings become entry tangent → counter-clockwise arc → exit tangent.
+  - Junction corners get bus-radius fillets that stay inside the carriageway.
+  - The speed profile caps lateral acceleration, slows for junctions and 250 m school-gate zones, and limits
+    acceleration and braking.
+- **Guide and pricing.** The page includes the executive overview, the UAE implementation steps and indicative
+  AED pricing.
+
+## Dispatcher assurance (simulator)
+
+- **Eligibility.** Every candidate lists each criterion as a pass or a fail: seats, road distance, next-run
+  conflict, GPS freshness (45 s) and declines. A fix older than 45 s is badged `STALE (>45s)`. That vehicle is
+  excluded until the dispatcher records a manual check-in after a phone call.
+- **Chain of custody.** The handover chain records the aggregated count, replacement seats ≥ count (enforced at
+  transfer), pickup, destination handover and recovery receipt. It holds no names or addresses.
+- **Escalation and fail-safe.** Escalation checklists appear for declines, missing replies, no eligible vehicle,
+  stale GPS and declined recovery. The **Fail-Safe Protocol (If Things Go South)** panel includes an emergency
+  dispatch freeze.
+- **PDF.** The management PDF carries a SIMULATION badge on every page, plus the custody chain and the
+  eligibility reasons.
+
+## Offline engines
+
+Leaflet 1.9.4, MapLibre GL 4.7.1 and Three.js r169 are bundled in `static/vendor/` with their licences.
+
+- `fleetassets.py` (Streamlit) and `live/build.mjs` (Worker) inline Leaflet and the map data.
+- MapLibre and Three load from the bundled copies first and only then try a CDN.
+- `.streamlit/config.toml` enables static serving.
+
+## Tests
+
+```sh
+node test_workflow.cjs
+pip install -r requirements-dev.txt && pytest -q
+```
+
 ## Run with Streamlit
 Use Python 3.11 or newer:
 
@@ -48,7 +100,7 @@ are credited on the map.
 ## Honest scope
 - The street map is real. Vehicles, drivers, assignments, ETAs and notifications are fictional. Demo vehicle tracks are precomputed OSRM car routes based on OpenStreetMap. The breakdown is staged at a fixed mapped roadside point. The school bus pauses for fictional pickups and unloads at the mapped school approach. The demo does not calculate live traffic or certify bus-specific restrictions.
 - The assistant uses deterministic rules, **not a connected AI model**. The prototype demonstrates an AI-assisted product concept without claiming live AI capabilities.
-- The selection checks 28-passenger capacity, driver availability and an illustrative 35-minute response-service allowance against the next assignment.
+- The selection checks 28-passenger capacity, driver availability, an illustrative 35-minute response-service allowance against the next assignment, and GPS freshness (45 s, or a recorded manual check-in). Road distances and GPS ages are demo values.
 - Driver accounts are simulated views on one device, not authenticated logins. No push messages or SMS are sent.
 - Travel is accelerated to 28/38 seconds; displayed arrival estimates are scenario values, not calculated traffic predictions.
 - Refresh clears all state. PDF reports are generated locally and only downloaded on request. They include a plain-English summary, outstanding actions, selection rationale and a chronological timeline. Embedded subset fonts are derived from Liberation Sans under the SIL Open Font License; attribution and licence text are included in the HTML source.

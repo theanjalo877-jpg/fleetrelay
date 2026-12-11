@@ -151,6 +151,19 @@ body:has(.map-paused) .fleet-motion *{animation-play-state:paused}
  .side{min-height:0}.side-content{max-height:540px}.map-tools{bottom:42px}.legend{bottom:22px}.timeline{gap:7px}.metrics{grid-template-columns:1fr 1fr;gap:9px}
  .metric-card:first-child{grid-column:1/-1}
 }
+.mode-badge{display:inline-flex;align-items:center;gap:5px;font:800 10px/1 'Manrope',sans-serif;letter-spacing:.12em;padding:6px 9px;border-radius:999px;white-space:nowrap}
+.mode-badge.sim{background:#F59E0B;color:#07080A;box-shadow:0 0 0 1px #07080A22}.mode-badge.sim::before{content:'';width:7px;height:7px;border-radius:50%;background:#07080A}
+.mode-badge.live{background:#14B8A6;color:#04201c}.mode-badge.mini{padding:3px 6px;font-size:8px;margin-right:4px}
+.badge-stale{background:#fde4d6;color:#9b3412;font-weight:800}.badge-manual{background:#dff3ef;color:#0f5f55;font-weight:800}
+.cand-wrap{margin:8px 0}.cand-wrap .card{margin:0}.cand-wrap>button.small{margin-top:4px}
+.why{margin:8px 0 0;display:grid;gap:3px;text-align:left}.why>span{font-size:11px;display:grid;border-left:3px solid #9fc9b4;padding:2px 7px}
+.why>span.no{border-color:#d4693f;background:#fff1ea}.why b{font-weight:700}.why i{font-style:normal;color:var(--muted)}
+.assure{display:grid;gap:10px;margin-top:12px}.custody{margin:8px 0;padding-left:0;list-style:none;display:grid;gap:6px}
+.custody li{border-left:3px solid var(--line);padding:2px 0 2px 9px;display:grid}.custody li.done{border-color:var(--green)}.custody li em{font-style:normal;font-size:10px;color:var(--green);font-weight:700}.custody li span{font-size:11px;color:var(--muted)}
+.esc{border-color:#e9b77f;background:#fff8ef}.esc ol,.failsafe ol{margin:6px 0 10px;padding-left:18px;font-size:12px}.esc strong{font-size:12px}
+.failsafe summary{font-weight:800;color:#8d2b10;cursor:pointer}button.danger{background:#b3261e;color:#fff;border-color:#b3261e}
+.frozen-bar{background:#b3261e;color:#fff;font-weight:800;font-size:12px;padding:9px 11px;border-radius:9px;margin-bottom:10px;letter-spacing:.03em}
+.demo-pin-tag{display:block;font-size:9px;font-weight:800;color:#7a1d06;background:#ffe2c4;border-radius:4px;padding:1px 4px;margin-top:2px}
 </style><!-- Embedded subset fonts derived from Liberation Sans; renamed Fleet Report Sans.
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Liberation Fonts
@@ -306,13 +319,14 @@ License: GPL-2+
   </g>
  </svg>
  <nav class="header-right" aria-label="FleetRelay workspaces">
+  <span class="mode-badge sim" title="Fictional fleet, fictional drivers, accelerated clock">SIMULATION</span>
   <select id="workspaceView" aria-label="Workspace"><option value="breakdown">Breakdown</option><option value="school">School day</option><option value="parking">Parking &amp; returns</option></select>
   <a class="live-desk-link" href="https://fleetrelay-map.unhurriedsky8.chatgpt.site/live" target="_blank" rel="noopener">Live Desk · GPS ↗</a>
   <details id="toolsMenu"><summary>Tools</summary><div class="fleet-menu"><button id="driverBtn" class="small">Driver app <span id="notifCount"></span></button><button id="aboutBtn" class="small">About this project</button></div></details>
  </nav>
 </header>
 <main class="workspace"><section class="map-stage" aria-label="Dispatch map"><div id="map" role="region" aria-label="Interactive map of Al Ain with simulated fleet positions"></div><div id="mapStatus" class="map-status" hidden><span role="status" id="mapStatusText"></span> <button class="small" id="retryStreetMap" hidden>Retry map</button></div>
-<div class="topstrip"><div class="map-label"><strong id="mapTitle">Al Ain · Response district</strong><span>Real streets · Simulated fleet</span></div><div class="row"><select id="mapLanguage" aria-label="Map language"><option value="en">English</option><option value="ar" lang="ar">العربية</option></select><button id="pauseBtn" class="small">Pause motion</button><span class="pill" id="clock">09:40</span></div></div>
+<div class="topstrip"><div class="map-label"><strong id="mapTitle">Al Ain · Response district</strong><span><b class="mode-badge sim mini">SIMULATION</b> Real streets · Simulated fleet</span></div><div class="row"><select id="mapLanguage" aria-label="Map language"><option value="en">English</option><option value="ar" lang="ar">العربية</option></select><button id="pauseBtn" class="small">Pause motion</button><span class="pill" id="clock">09:40</span></div></div>
 <div class="map-tools"><button id="searchMapBtn" aria-label="Search streets and places">⌕</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetMap" aria-label="Reset map view">⌖</button></div>
 <div class="legend"><span><i class="key" style="background:#dfad3a"></i><b id="mapLegendLabel">Passenger bus</b></span><span><i class="key" style="background:#c65b35"></i>Incident</span><span><i class="key" style="background:#5476a7"></i>Recovery</span></div><div class="map-caption">Mapped streets · Simulated timing</div>
 </section><aside class="side"><div class="side-head"><div class="row between"><div class="eyebrow">Operations desk</div><span class="pill" id="incidentPill">All clear</span></div><div id="schoolPicker" hidden><label for="schoolSelect">Demo school</label><select id="schoolSelect"></select></div><div class="tabs"><button class="active" id="responseTab">Response</button><button id="fleetTab">Fleet · 7</button><button id="activityTab">Activity</button></div></div><div class="side-content" id="panel"></div></aside>
@@ -330,33 +344,77 @@ License: GPL-2+
 <dialog id="driverDialog"><div class="modal-head row between"><h3>Driver experience</h3><button class="small" data-close="driverDialog">Close</button></div><div class="modal-content"><div class="switcher"><button id="busRole">Backup driver</button><button id="towRole">Recovery driver</button></div><div id="phone"></div><p class="micro" style="text-align:center">Simulated accounts on this device. No real driver is contacted.</p></div></dialog>
 <dialog id="aboutDialog"><div class="modal-head row between"><h3>Built around the handover</h3><button class="small" data-close="aboutDialog">Close</button></div><div class="modal-content"><div class="eyebrow">Independent portfolio prototype</div><h2 style="margin-top:12px">One incident.<br>Two coordinated responses.</h2><p>FleetRelay explores how a passenger-transport operator could coordinate a replacement bus, an available driver and vehicle recovery from a single map.</p><div class="card"><strong>Available for prospective business discussions</strong><p>Tailored demonstrations and proposed adaptations can be discussed on request, based on a prospective client’s operational priorities.</p></div><p><b>What you are experiencing</b><br>Real Al Ain street geography with animated fictional vehicles, a rule-based assistant and simulated driver notifications. Journey time is accelerated. Refreshing clears the session.</p><p><b>What a production implementation needs</b><br>Authenticated driver accounts, consented GPS tracking, a production tile and road-routing service, reliable notifications, verified availability and eligibility, secure storage and operational testing. This demo does not provide emergency response or control traffic signals.</p><p class="micro">Recommendation logic checks seat capacity, availability and the next assignment. It is an explainable simulation of an AI-assisted workflow, not a connected AI model or a guarantee of a safe dispatch decision.</p></div></dialog>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>/* OFFLINE_LEAFLET */if(!window.L)document.write('<link rel="stylesheet" href="static/vendor/leaflet/leaflet.css"><script src="static/vendor/leaflet/leaflet.js"><\/script>');</script>
 <script id="localMapData" type="application/json"></script>
 <script>
 /* ENGINE_START */
 const FleetEngine=(()=>{
- const candidates=[{id:'B07',driver:'Ravi',seats:35,eta:14,next:90,available:true},{id:'B09',driver:'Noor',seats:32,eta:18,next:100,available:true},{id:'B03',driver:'Omar',seats:35,eta:6,next:12,available:true},{id:'V02',driver:'Lina',seats:14,eta:8,next:90,available:true}];
+ const STALE_AFTER=45;
+ const candidates=[{id:'B07',driver:'Ravi',seats:35,eta:14,next:90,available:true,fixAge:8,roadKm:5.2},{id:'B09',driver:'Noor',seats:32,eta:18,next:100,available:true,fixAge:12,roadKm:7.4},{id:'B03',driver:'Omar',seats:35,eta:6,next:12,available:true,fixAge:5,roadKm:2.4},{id:'V02',driver:'Lina',seats:14,eta:8,next:90,available:true,fixAge:20,roadKm:3.0},{id:'B18',driver:'Faisal',seats:35,passengers:22,eta:9,next:120,available:true,fixAge:72,roadKm:3.1}];
  function initial(scenario='standard'){
   const s={scenario,incident:false,incidentId:scenario==='full'?'B09':'B12',passengers:28,selected:'',towId:'R01',
-   bus:'idle',tow:'idle',busProgress:0,towProgress:0,transferred:false,homeLeg:0,homeProgress:0,homeLeft:0,garageProgress:0,declined:[],added:[],
+   bus:'idle',tow:'idle',busProgress:0,towProgress:0,transferred:false,homeLeg:0,homeProgress:0,homeLeft:0,garageProgress:0,declined:[],added:[],checkedIn:[],frozen:false,custody:{},
    events:[{time:'09:40',text:'Fleet online · 20 school buses, one support van and one recovery unit'}],elapsed:0};
   s.selected=recommend(s)?.id||'';return s;
  }
  function candidatesFor(s){
   const list=s.scenario==='full'?[
    {...candidates[0],eta:5,passengers:35},
-   {id:'B12',driver:'Adeel',seats:35,eta:18,next:100,available:true,passengers:0},
+   {id:'B12',driver:'Adeel',seats:35,eta:18,next:100,available:true,passengers:0,fixAge:10,roadKm:7.9},
    ...candidates.slice(2)
   ]:candidates;
   return [...list,...s.added.filter(c=>c.type==='bus')];
  }
  function freeSeats(c){return Math.max(0,c.seats-(c.passengers??0));}
- function eligible(c,s){return c.id!==s.incidentId&&c.available&&freeSeats(c)>=s.passengers&&c.next>=c.eta+35&&!s.declined.includes(c.id);}
+ function gpsFresh(c,s){return (c.fixAge??0)<=STALE_AFTER||(s.checkedIn||[]).includes(c.id);}
+ function eligible(c,s){return c.id!==s.incidentId&&c.available&&freeSeats(c)>=s.passengers&&c.next>=c.eta+35&&!s.declined.includes(c.id)&&gpsFresh(c,s);}
+ // Transparent eligibility: every criterion, pass or fail, with the numbers behind it.
+ function explain(c,s){
+  const free=freeSeats(c),age=c.fixAge??0,checked=(s.checkedIn||[]).includes(c.id);
+  return [
+   {key:'incident',label:'Not the broken-down vehicle',ok:c.id!==s.incidentId,detail:c.id===s.incidentId?'This is the incident vehicle':'Separate vehicle'},
+   {key:'available',label:'Driver available',ok:!!c.available,detail:c.available?'On duty and unassigned':'Unavailable'},
+   {key:'seats',label:'Free seats ≥ passengers',ok:free>=s.passengers,detail:`${c.seats} seats − ${c.passengers??0} on board = ${free} free · needs ${s.passengers}`},
+   {key:'distance',label:'Distance along road network',ok:true,detail:c.roadKm!=null?`${c.roadKm.toFixed(1)} km · ${c.eta} min (demo estimate)`:`${c.eta} min (demo estimate)`},
+   {key:'nextRun',label:'No conflict with next scheduled run',ok:c.next>=c.eta+35,detail:`Next run in ${c.next} min · response needs ${c.eta+35} min`},
+   {key:'gps',label:'GPS fresh (≤ 45 s) or manual check-in',ok:age<=STALE_AFTER||checked,
+    detail:age<=STALE_AFTER?`Last fix ${age} s ago`:checked?`STALE (>45s) · last fix ${age} s ago · driver confirmed by phone`:`STALE (>45s) · last fix ${age} s ago · manual check-in required`},
+   {key:'declined',label:'Has not declined this job',ok:!s.declined.includes(c.id),detail:s.declined.includes(c.id)?'Driver declined':'No decline recorded'},
+  ];
+ }
+ // Chain of custody for the passenger group: aggregated counts only, never names or addresses.
+ function chain(s){
+  const c=candidatesFor(s).find(x=>x.id===s.selected),assigned=s.bus!=='idle',t=s.custody||{};
+  const delivered=s.transferred?s.passengers-s.homeLeft:0;
+  return [
+   {key:'count',label:'Passenger count recorded',done:s.incident,time:t.count,detail:s.incident?`${s.passengers} passengers · aggregated count, no names or addresses`:'Waiting for an incident'},
+   {key:'capacity',label:'Replacement seats ≥ passenger count',done:assigned&&!!c&&freeSeats(c)>=s.passengers,time:t.capacity,
+    detail:assigned&&c?`${c.id}: ${freeSeats(c)} free ≥ ${s.passengers} needed`:recommend(s)?'Approve an eligible replacement':'No eligible replacement · escalate'},
+   {key:'pickup',label:'Pickup confirmed at breakdown',done:s.transferred,time:t.pickup,detail:s.transferred?`${s.passengers} transferred to ${s.selected}`:'Dispatcher confirms after arrival'},
+   {key:'destination',label:'Destination drop-off handover',done:s.bus==='complete',time:t.destination,detail:s.transferred?`${delivered} / ${s.passengers} handed over`:'After pickup'},
+   {key:'recovery',label:'Recovery truck receipt at garage',done:s.tow==='complete',time:t.recovery,detail:s.tow==='complete'?`${s.incidentId} received from ${s.towId}`:'After the group is safe'},
+  ];
+ }
+ function escalations(s){
+  const out=[];if(!s.incident)return out;
+  if(s.declined.length)out.push({key:'declined',title:'Driver declined',steps:['Log the decline reason','Offer the next eligible bus below','If no reply within 3 minutes, phone the driver directly','Tell the school or client contact the revised ETA']});
+  if(s.bus==='offered')out.push({key:'noReply',title:'Waiting for driver reply',steps:['Allow 3 minutes, then phone the driver','If unreachable, cancel the offer and pick the next eligible bus','Do not count an unanswered offer as accepted']});
+  if(s.bus==='idle'&&!recommend(s))out.push({key:'none',title:'No eligible vehicle',steps:['Keep the group supervised at a safe location','Call an approved external transport provider','Split the group only with two confirmed vehicles and recorded counts','Inform the school / client and record every decision']});
+  const stale=candidatesFor(s).filter(c=>!gpsFresh(c,s));
+  if(stale.length)out.push({key:'stale',title:`Stale GPS (>45s): ${stale.map(c=>c.id).join(', ')}`,steps:['Do not treat the last position as live','Phone the driver and confirm location and passenger load','Record a manual check-in only after the driver confirms','If no answer, exclude the vehicle']});
+  if(s.tow==='unavailable')out.push({key:'tow',title:'Recovery declined',steps:['Recheck the internal recovery unit','Call an approved external recovery provider','Keep the disabled bus secured with hazard lights and a warning triangle']});
+  return out;
+ }
  function recommend(s){return candidatesFor(s).filter(c=>eligible(c,s)).sort((a,b)=>a.eta-b.eta)[0]||null;}
  function clock(s){const minutes=9*60+40+Math.floor(s.elapsed/10);return String(Math.floor(minutes/60)%24).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');}
  function log(s,text){s.events.push({time:clock(s),text});}
- function act(s,a){
- if(a==='start'&&!s.incident){s.incident=true;log(s,`${s.incidentId} breakdown reported · ${s.passengers} passengers`);return true;}
- if(a==='send'&&s.incident&&s.bus==='idle'){const c=candidatesFor(s).find(c=>c.id===s.selected);if(!c||!eligible(c,s))return false;s.bus='offered';log(s,`${s.selected} · job notification sent (simulated)`);return true;}
+ function act(s,a,arg){
+ if(s.frozen&&['send','sendTow','retryTow'].includes(a))return false;
+ if(a==='freeze'&&!s.frozen){s.frozen=true;log(s,'DISPATCH FROZEN by dispatcher · fail-safe protocol active');return true;}
+ if(a==='unfreeze'&&s.frozen){s.frozen=false;log(s,'Dispatch freeze lifted by dispatcher');return true;}
+ if(a==='checkIn'){const c=candidatesFor(s).find(x=>x.id===arg);if(!c||gpsFresh(c,s))return false;s.checkedIn.push(c.id);log(s,`${c.id} driver confirmed by phone · manual check-in (last GPS ${c.fixAge} s old, not live)`);if(!s.selected)s.selected=recommend(s)?.id||'';return true;}
+ if(a==='start'&&!s.incident){s.incident=true;s.custody.count=clock(s);log(s,`${s.incidentId} breakdown reported · ${s.passengers} passengers`);return true;}
+ if(a==='send'&&s.incident&&s.bus==='idle'){const c=candidatesFor(s).find(c=>c.id===s.selected);if(!c||!eligible(c,s))return false;s.bus='offered';s.custody.capacity=clock(s);log(s,`${s.selected} · job notification sent (simulated)`);return true;}
  if(a==='acceptBus'&&s.bus==='offered'){s.bus='enroute';log(s,`${s.selected} driver accepted · replacement en route`);return true;}
  if(a==='declineBus'&&s.bus==='offered'){s.declined.push(s.selected);s.bus='idle';const c=recommend(s);s.selected=c?.id||'';log(s,'Backup driver declined · dispatcher must reassign');return true;}
  if(a==='sendTow'&&s.incident&&s.tow==='idle'){s.tow='offered';log(s,`${s.towId} recovery job offered (simulated)`);return true;}
@@ -364,13 +422,15 @@ const FleetEngine=(()=>{
  if(a==='declineTow'&&s.tow==='offered'){s.tow='unavailable';log(s,'Recovery declined · manual follow-up required');return true;}
  if(a==='retryTow'&&s.tow==='unavailable'){s.tow='offered';log(s,'Recovery availability rechecked (simulated) · job reoffered');return true;}
  if(a==='transfer'&&s.bus==='arrived'){
-  s.transferred=true;s.homeLeft=s.passengers;s.bus='delivering';
+  const c=candidatesFor(s).find(x=>x.id===s.selected);
+  if(!c||freeSeats(c)<s.passengers)return false;
+  s.custody.pickup=clock(s);s.transferred=true;s.homeLeft=s.passengers;s.bus='delivering';
   log(s,`${s.passengers} passengers transferred · replacement en route to homes`);return true;
  }
  if(a==='homeHandover'&&s.bus==='dropoff'){
   const count=Math.ceil(s.homeLeft/(3-s.homeLeg));
   s.homeLeft-=count;log(s,`Fictional home stop ${s.homeLeg+1} · ${count} passengers handed over`);
-  if(s.homeLeg===2)s.bus='complete';
+  if(s.homeLeg===2){s.bus='complete';s.custody.destination=clock(s);}
   else{s.homeLeg+=1;s.homeProgress=0;s.bus='delivering';}
   return true;
  }
@@ -378,7 +438,7 @@ const FleetEngine=(()=>{
   s.tow='towing';log(s,`${s.incidentId} loaded onto ${s.towId} · travelling to garage`);return true;
  }
  if(a==='garageHandover'&&s.tow==='garage'){
-  s.tow='complete';log(s,`${s.incidentId} received at the demo garage`);return true;
+  s.tow='complete';s.custody.recovery=clock(s);log(s,`${s.incidentId} received at the demo garage`);return true;
  }
  return false;
  }
@@ -399,7 +459,7 @@ const FleetEngine=(()=>{
    if(s.garageProgress===1){s.tow='garage';log(s,'Recovery arrived at demo garage · confirm receipt');}
   }
  }
- return {candidates,candidatesFor,freeSeats,initial,eligible,recommend,clock,act,tick};
+ return {STALE_AFTER,candidates,candidatesFor,freeSeats,gpsFresh,initial,eligible,explain,chain,escalations,recommend,clock,act,tick};
 })();
 /* ENGINE_END */
 let state=FleetEngine.initial(),tab='response',role='bus',paused=matchMedia('(prefers-reduced-motion: reduce)').matches,selectedVehicle=null;
@@ -739,7 +799,7 @@ function doAction(a){if(a==='advance'){FleetEngine.tick(state,10);drawTime+=10;r
   if(a==='transfer')state.durations.home=onwardRoads.homes.map(path=>routeSeconds(path,38));
   else state.durations.garage=routeSeconds(onwardRoads.garage,32);
  }
- if(FleetEngine.act(state,a)){if(streetMap)syncFleetFilter();render();if(a==='start')$('panel').scrollTop=0;if(a==='send'||a==='sendTow')toast('Simulated notification ready — open Driver app to respond.');if(a.startsWith('accept'))toast('Accepted. Watch the response vehicle move on the map.');}else toast('Complete the preceding step first.');}
+ if(FleetEngine.act(state,a)){if(streetMap)syncFleetFilter();render();if(a==='start')$('panel').scrollTop=0;if(a==='send'||a==='sendTow')toast('Simulated notification ready — open Driver app to respond.');if(a.startsWith('accept'))toast('Accepted. Watch the response vehicle move on the map.');}else toast(state.frozen?'Dispatch is frozen. Lift the freeze before sending offers.':'Complete the preceding step first.');}
 function stepCount(){
  if(state.bus==='complete'&&state.tow==='complete')return 5;
  if(state.transferred)return 4;
@@ -748,15 +808,28 @@ function stepCount(){
  return state.bus==='offered'?1:0;
 }
 function candidateHTML(c){
- const free=FleetEngine.freeSeats(c),eligible=FleetEngine.eligible(c,state);
- const reason=state.declined.includes(c.id)?'Driver declined':
-  !c.available?'Driver unavailable':
-  free<state.passengers?(!free?'Full · cannot take anyone':`Short by ${state.passengers-free} ${state.passengers-free===1?'seat':'seats'}`):
-  c.next<c.eta+35?`Next trip in ${c.next} min · needs ${c.eta+35} min`:
-  `Eligible · ${free-state.passengers} seats remain after transfer`;
- return `<button class="card candidate ${state.selected===c.id?'selected':''}" data-candidate="${c.id}" ${!eligible?'disabled':''}>
- <div class="row between"><strong>${c.id} · ${c.driver}</strong><span class="pill">${c.eta} min</span></div>
- <p>${c.seats} seats − ${c.passengers??0} on board = <b>${free} free</b><br>${reason}</p></button>`;
+ const free=FleetEngine.freeSeats(c),eligible=FleetEngine.eligible(c,state),checks=FleetEngine.explain(c,state);
+ const stale=!FleetEngine.gpsFresh(c,state),checked=(state.checkedIn||[]).includes(c.id);
+ const failed=checks.filter(x=>!x.ok);
+ const reason=eligible?`Eligible · ${free-state.passengers} seats remain after transfer`:'Excluded · '+failed.map(x=>x.label.toLowerCase()).join(' · ');
+ return `<div class="cand-wrap"><button class="card candidate ${state.selected===c.id?'selected':''}" data-candidate="${c.id}" ${!eligible?'disabled':''}>
+ <div class="row between"><strong>${c.id} · ${c.driver}</strong><span class="row" style="gap:4px">${stale?'<span class="pill badge-stale">STALE (&gt;45s)</span>':checked?'<span class="pill badge-manual">MANUAL CHECK-IN</span>':''}<span class="pill">${c.eta} min</span></span></div>
+ <p>${c.seats} seats − ${c.passengers??0} on board = <b>${free} free</b><br>${reason}</p>
+ <span class="why">${checks.map(x=>`<span class="${x.ok?'ok':'no'}" data-criterion="${x.key}"><b>${x.ok?'✓':'✕'} ${x.label}</b><i>${x.detail}</i></span>`).join('')}</span></button>
+ ${stale&&state.incident&&state.bus==='idle'?`<button class="small wide" data-checkin="${c.id}" ${state.frozen?'disabled':''}>Driver confirmed by phone · record manual check-in</button>`:''}</div>`;
+}
+function assuranceHTML(){
+ if(!state.incident)return '';
+ const steps=FleetEngine.chain(state),esc=FleetEngine.escalations(state);
+ return `<section class="assure" id="assurance">
+ <div class="card"><div class="eyebrow">Chain of custody · passenger handover</div>
+ <ol class="custody">${steps.map(x=>`<li class="${x.done?'done':''}" data-step="${x.key}"><b>${x.done?'✓':'○'} ${x.label}</b>${x.time?`<em>${x.time}</em>`:''}<span>${x.detail}</span></li>`).join('')}</ol>
+ <p class="micro">Aggregated counts only. FleetRelay never stores student names or home addresses.</p></div>
+ ${esc.length?`<div class="card esc"><div class="eyebrow">Dispatcher escalation checklist</div>${esc.map(e=>`<div data-escalation="${e.key}"><strong>${e.title}</strong><ol>${e.steps.map(t=>`<li>${t}</li>`).join('')}</ol></div>`).join('')}</div>`:''}
+ <details class="card failsafe" ${state.frozen?'open':''}><summary>Fail-Safe Protocol (If Things Go South)</summary>
+ <ol><li>Freeze dispatch so no new offers go out while the picture is unclear.</li><li>Keep passengers inside the stopped bus or at a safe supervised point away from traffic; hazard lights and warning triangle on.</li><li>Phone the driver, then the school or client contact. Record each call.</li><li>If anyone is hurt or at risk, call 999 (police / ambulance) or 998 (ambulance) first.</li><li>Use an approved external transport or recovery provider if no internal unit is eligible.</li><li>Do not rely on any position older than 45 seconds; use manual check-ins only.</li><li>Lift the freeze only once a named dispatcher has reviewed the situation.</li></ol>
+ <button class="${state.frozen?'primary':'danger'} wide" data-action="${state.frozen?'unfreeze':'freeze'}">${state.frozen?'Lift dispatch freeze':'Emergency dispatch freeze'}</button></details>
+ </section>`;
 }
 function recoveryPicker(){
  const units=allVehicles().filter(v=>v.type==='tow');
@@ -858,6 +931,7 @@ else if(!state.incident){
 }
 else if(state.bus==='idle'){const best=FleetEngine.recommend(state);html=`<div class="row between"><span class="pill badge-orange">INCIDENT FR–001</span><span class="micro">${state.incidentId} · ${state.passengers} passengers</span></div><h2 style="margin-top:14px">Keep this journey moving.</h2><p class="muted">Reported mechanical breakdown. Replacement transport and recovery are required.</p><p><strong>Location</strong><br>${incidentLocation()}</p>`+externalRecoveryCard()+'<div class="card selected"><div class="eyebrow">✦ Response assistant · simulation</div><p>'+(best?`Recommend <b>${best.id} with ${best.driver}</b>. ${FleetEngine.freeSeats(best)} free seats for ${state.passengers} passengers, with enough time before the next assignment.`:'No single eligible vehicle can carry the full group. Keep the group supervised and arrange verified capacity with dispatch or an approved external operator.')+'</p></div><h3>Compare backup options</h3><p class="micro gap">Illustrative arrival estimates; includes a 35-minute handover and onward-service allowance.</p>'+FleetEngine.candidatesFor(state).map(candidateHTML).join('')+`<button class="primary wide" data-action="send" ${!best?'disabled':''}>Approve & notify ${state.selected||'backup'}</button><p class="micro gap">Dispatcher approval required. No real notification is sent.</p>`+jobHTML('tow','Vehicle recovery');}
 else{const done=state.bus==='complete'&&state.tow==='complete';html=`<span class="pill ${done?'':'badge-orange'}">${done?'RESPONSE COMPLETE':'INCIDENT FR–001'}</span><h2 style="margin-top:14px">${done?'Both handovers, complete.':'Help is taking shape.'}</h2><div class="steps">${[0,1,2,3,4].map(i=>`<i class="${stepCount()>i?'on':''}"></i>`).join('')}</div><p class="muted">${done?'Passengers continued their journey and the stranded vehicle was recovered.':'Track the passenger response and vehicle recovery separately.'}</p><p><strong>Location</strong><br>${incidentLocation()}</p>`+(done?'':externalRecoveryCard())+jobHTML('bus','Passenger replacement')+jobHTML('tow','Vehicle recovery')+(['enroute','delivering'].includes(state.bus)||['enroute','towing'].includes(state.tow)?'<button class="wide small gap" data-action="advance">Advance simulation 10 seconds</button>':'')+`<div class="card"><div class="eyebrow">✦ Assistant rationale</div><p>${state.selected} was selected with enough free seats for all ${state.passengers} passengers and no timing conflict.</p><p class="micro">Rule-based demo · no connected AI model</p></div>`+(done?'<button class="wide" id="exportBtn">Download management PDF</button>':'<p class="micro gap">Travel is shown at 6×. Modelled vehicle speeds and arrival times are for this drill.</p>');}
+if(tab==='response'&&mode!=='school')html=(state.frozen?'<div class="frozen-bar" role="alert">DISPATCH FROZEN · no new offers until a dispatcher lifts the freeze</div>':'')+html+assuranceHTML();
 $('panel').innerHTML=html;
  $('fleetTab').textContent='Fleet · '+busCount();
  if($('fleetSchoolFilter'))$('fleetSchoolFilter').onchange=e=>{filterSchool=e.target.value;setFleetSelection(null);syncFleetFilter();fitFleet();render();};
@@ -938,7 +1012,7 @@ function managementPdf(s){
  const ink='0.10 0.19 0.18',green='0.08 0.38 0.30',muted='0.35 0.43 0.39';
  function text(t,x,top,size=11,bold=false,color=ink){ops.push(`BT /${bold?'F2':'F1'} ${size} Tf ${color} rg 1 0 0 1 ${x} ${842-top} Tm (${escape(t)}) Tj ET`);}
  function rect(x,top,w,h,color){ops.push(`${color} rg ${x} ${842-top-h} ${w} ${h} re f`);}
- function newPage(title){if(ops.length)pages.push(ops);ops=[];rect(0,0,595,8,green);text('FleetRelay',44,44,19,true,green);text('MANAGEMENT RESPONSE REPORT',44,66,9,true,muted);text('INDEPENDENT DEMO / FICTIONAL RECORDS',44,86,8,false,muted);text(title,44,126,24,true);y=151;}
+ function newPage(title){if(ops.length)pages.push(ops);ops=[];rect(0,0,595,8,green);text('FleetRelay',44,44,19,true,green);text('MANAGEMENT RESPONSE REPORT',44,66,9,true,muted);text('INDEPENDENT DEMO / FICTIONAL RECORDS',44,86,8,false,muted);rect(455,30,96,22,'0.96 0.62 0.04');text('SIMULATION',468,45,10,true,'0.03 0.03 0.04');text(title,44,126,24,true);y=151;}
  function wrap(t,max=82){const words=ascii(t).split(/\s+/),lines=[];let line='';for(const word of words){if((line+' '+word).trim().length>max&&line){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);return lines;}
  function space(height){if(y+height>744){newPage('Response report / continued');}}
  function paragraph(t,size=11,color=ink){const lines=wrap(t,size>=11?82:90);space(lines.length*17+8);for(const l of lines){text(l,44,y,size,false,color);y+=17;}y+=8;}
@@ -956,6 +1030,17 @@ function managementPdf(s){
  section('What needs to happen next');
  r.actions.forEach((a,i)=>paragraph((i+1)+'. '+a));
  section('Why this replacement');paragraph(r.rationale,10,muted);
+ if(s.incident){
+  section('Chain of custody (aggregated counts only)');
+  for(const st of FleetEngine.chain(s))paragraph(`${st.done?'[x]':'[ ]'} ${st.label}${st.time?' at '+st.time:''} - ${st.detail}`,10);
+  section('Candidate eligibility (every criterion)');
+  for(const c of FleetEngine.candidatesFor(s).filter(c=>c.id!==s.incidentId)){
+   const ex=FleetEngine.explain(c,s);paragraph(`${c.id} / ${c.driver}: ${FleetEngine.eligible(c,s)?'ELIGIBLE':'EXCLUDED'}`,10);
+   for(const x of ex)paragraph(`   ${x.ok?'pass':'FAIL'} - ${x.label}: ${x.detail}`,9,muted);
+  }
+  paragraph('Every dispatch decision requires explicit approval by a human dispatcher. Suggestions are advisory.',10,muted);
+  if(s.frozen)paragraph('DISPATCH FREEZE ACTIVE at snapshot time.',11,'0.70 0.15 0.12');
+ }
  newPage('Response timeline');
  paragraph('The times below come from the accelerated demonstration clock. They are not real journey times or service-performance measurements.',10,muted);
  for(const e of r.events){const lines=wrap(e.text,69);space(lines.length*16+24);rect(44,y-10,3,lines.length*16+8,'0.72 0.83 0.72');text(e.time,57,y,10,true,green);for(let i=0;i<lines.length;i++)text(lines[i],110,y+i*16,10);y+=lines.length*16+12;}
@@ -970,7 +1055,7 @@ function managementPdf(s){
 /* REPORT_END */
 function download(){const blob=new Blob([managementPdf(state)],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FleetRelay-Management-Report.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Management report downloaded as a readable PDF.');}
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-open-day'))openSchoolDay();if(b.dataset.focus)focusJourney(b.dataset.focus);if(b.dataset.day)dayAction(b.dataset.day);if(b.dataset.schoolAction)schoolAction(b.dataset.schoolAction);if(b.dataset.schoolBus)inspectSchoolBus(b.dataset.schoolBus,true);if(b.dataset.action)doAction(b.dataset.action);if(b.dataset.close)$(b.dataset.close).close();if(b.dataset.driver)driver(b.dataset.driver);if(b.dataset.candidate){state.selected=b.dataset.candidate;render();}if(b.dataset.vehicle)openVehicle(b.dataset.vehicle,true);if(b.id==='exportBtn')download();});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-open-day'))openSchoolDay();if(b.dataset.focus)focusJourney(b.dataset.focus);if(b.dataset.day)dayAction(b.dataset.day);if(b.dataset.schoolAction)schoolAction(b.dataset.schoolAction);if(b.dataset.schoolBus)inspectSchoolBus(b.dataset.schoolBus,true);if(b.dataset.action)doAction(b.dataset.action);if(b.dataset.close)$(b.dataset.close).close();if(b.dataset.driver)driver(b.dataset.driver);if(b.dataset.checkin){if(FleetEngine.act(state,'checkIn',b.dataset.checkin)){if(state.bus==='idle'&&!FleetEngine.eligible(FleetEngine.candidatesFor(state).find(c=>c.id===state.selected)||{},state))state.selected=FleetEngine.recommend(state)?.id||'';render();toast('Manual check-in recorded. Last GPS position is still not treated as live.');}}if(b.dataset.candidate){state.selected=b.dataset.candidate;render();}if(b.dataset.vehicle)openVehicle(b.dataset.vehicle,true);if(b.id==='exportBtn')download();});
 $('searchMapBtn').onclick=()=>{$('searchDialog').showModal();$('placeQuery').focus();mapSearch();};
 $('placeQuery').oninput=mapSearch;
 $('driverBtn').onclick=()=>driver(state.bus==='offered'?'bus':state.tow==='offered'?'tow':role);$('aboutBtn').onclick=()=>$('aboutDialog').showModal();$('busRole').onclick=()=>{role='bus';renderPhone();};$('towRole').onclick=()=>{role='tow';renderPhone();};for(const t of ['response','fleet','activity'])$(t+'Tab').onclick=()=>{tab=t;render();};$('pauseBtn').onclick=()=>{paused=!paused;render();};$('zoomIn').onclick=()=>streetMap?.zoomIn();$('zoomOut').onclick=()=>streetMap?.zoomOut();$('resetMap').onclick=fitFleet;$('resetBtn').onclick=()=>{if(mode==='school'){tab='response';resetSchool();return;}resetBreakdown();toast('Response restarted. Added demo vehicles are retained.');};
@@ -1168,8 +1253,9 @@ function buildSchoolMap(){
  L.polyline(path,{color:'#fffdf2',weight:9,interactive:false}).addTo(schoolLayer);
  L.polyline(path,{color:'#a76c09',weight:4,dashArray:'8 7',interactive:false}).addTo(schoolLayer);
  const gateLabel=school.approximate?'Nearby public bus stop':'Public school campus';
- const icon=L.divIcon({className:'school-gate',iconSize:[125,33],iconAnchor:[62,-33],html:`<span>${gateLabel}</span>`});
- L.marker(school.gate,{icon,title:school.name}).bindTooltip(school.name+' · '+gateLabel).addTo(schoolLayer);
+ const demoPin=school.approximate?'DEMO PIN — VERIFY BEFORE PILOT':'';
+ const icon=L.divIcon({className:'school-gate',iconSize:[150,44],iconAnchor:[75,-33],html:`<span>${gateLabel}${demoPin?`<b class="demo-pin-tag">${demoPin}</b>`:''}</span>`});
+ L.marker(school.gate,{icon,title:school.name+(demoPin?' · '+demoPin:'')}).bindTooltip(school.name+' · '+gateLabel+(demoPin?' · '+demoPin:'')).addTo(schoolLayer);
  for(const [index,leg] of schoolLegs().entries()){
   const stop=L.divIcon({className:'demo-pickup',iconSize:[24,24],iconAnchor:[12,12],html:'<span aria-hidden="true">⌂</span>'});
   const label=`Simulated home ${schoolDirection==='home'?'drop-off':'pickup'} ${index+1} · no real address`;
@@ -1416,7 +1502,10 @@ syncSimulation();
 <script type="module">
 const fallback=document.querySelector('.fleet-motion');
 try {
- const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+ const base=window.FLEET_VENDOR_BASE||(location.protocol==='about:'?'app/static/vendor/':'static/vendor/');
+ let THREE;
+ for(const src of [new URL(base+'three/three.module.min.js',document.baseURI).href,'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js']){try{THREE=await import(src);break;}catch(e){}}
+ if(!THREE)throw new Error('Three unavailable');
  const scene=new THREE.Scene();
  const camera=new THREE.OrthographicCamera(-14,14,2.35,-2.35,.1,100);
  camera.position.set(0,10,21);camera.lookAt(0,0,0);

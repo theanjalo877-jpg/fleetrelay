@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FleetRelay • 3D Command (UAE)</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+:root{--obsidian:#07080A;--ink:#0d0f13;--panel:#12151b;--line:#232833;--text:#eef1f5;--muted:#9aa3b2;--amber:#F59E0B;--amber2:#EAB308;--teal:#14B8A6;--red:#ef4444;
+ --glass:rgba(18,21,27,.62);--font:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;--display:"Sora","Manrope","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--obsidian);color:var(--text);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:var(--teal)}button,select,input{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;font:800 10px/1 var(--font);letter-spacing:.14em;padding:7px 10px;border-radius:999px;white-space:nowrap}
+.mode-badge.sim{background:var(--amber);color:var(--obsidian)}.mode-badge.sim::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--obsidian);animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+.topnav{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;background:linear-gradient(#07080Aee,#07080A00)}
+.brand{display:flex;align-items:center;gap:10px;font:800 18px var(--display);letter-spacing:-.03em}.brand i{width:30px;height:30px;border-radius:9px;background:var(--amber);display:grid;place-items:center;color:var(--obsidian);font-style:normal}
+.embedded .topnav nav{visibility:hidden}
+.topnav nav{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.topnav nav a{color:var(--muted);text-decoration:none;font-size:13px;padding:7px 10px;border-radius:8px}.topnav nav a:hover{color:var(--text);background:#ffffff10}
+/* ---------- hero: bus character scroll-to-zoom ---------- */
+#hero{position:relative;height:460vh}
+#hero .stick{position:sticky;top:0;height:100vh;overflow:hidden}
+#busStage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 60%,transparent 40%,#07080Acc 100%)}
+.beat{position:absolute;left:6vw;top:50%;max-width:min(520px,86vw);transform:translateY(-50%);opacity:0;pointer-events:none;will-change:transform,opacity}
+.beat .eyebrow{font:800 11px var(--font);letter-spacing:.22em;color:var(--amber);text-transform:uppercase}
+.beat h2{font-size:clamp(32px,5.2vw,64px);line-height:1.02;margin:12px 0;text-shadow:0 6px 40px #000,0 2px 10px #000}
+.beat::before{content:"";position:absolute;inset:-60px -80px;z-index:-1;background:radial-gradient(closest-side,#07080Ad9,#07080A00);pointer-events:none}.beat p{text-shadow:0 2px 12px #000}.beat p{color:#c9cfda;font-size:clamp(14px,1.3vw,17px);max-width:440px}
+.beat.right{left:auto;right:6vw;text-align:right}.beat.right p{margin-left:auto}
+.stat-row{display:flex;gap:18px;margin-top:16px}.stat-row div{border-left:2px solid var(--amber);padding-left:10px}.stat-row b{display:block;font:800 26px var(--display)}.stat-row span{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.liveries{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px;border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid #ffffff14;max-width:94vw}
+.liveries button{border:1px solid #ffffff1c;background:#ffffff08;border-radius:10px;padding:6px 10px;font-size:12px;display:flex;gap:7px;align-items:center;cursor:pointer}
+.liveries .short{display:none}.liveries button{white-space:nowrap}
+.liveries button[aria-pressed="true"]{border-color:var(--amber);background:#F59E0B1f}
+.swatch{width:16px;height:16px;border-radius:5px;display:inline-block;box-shadow:inset 0 0 0 1px #0006}
+.scrollcue{position:absolute;right:24px;bottom:30px;font-size:11px;letter-spacing:.2em;color:var(--muted);writing-mode:vertical-rl}
+.progress{position:absolute;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--amber),var(--teal));width:0}
+.hero-badge{position:absolute;right:22px;top:76px}
+/* ---------- sections ---------- */
+section.block{position:relative;padding:120px 6vw;max-width:1320px;margin:0 auto}
+.zp{transform-origin:50% 30%;will-change:transform,opacity}
+.kicker{font:800 11px var(--font);letter-spacing:.22em;text-transform:uppercase;color:var(--teal)}
+.block h2{font-size:clamp(30px,4vw,52px);line-height:1.05;margin:10px 0 18px}
+.lead{color:#c3cad6;font-size:18px;max-width:760px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:34px}
+.card{background:linear-gradient(160deg,#151922,#0e1116);border:1px solid var(--line);border-radius:20px;padding:24px;position:relative;overflow:hidden}
+.card h3{font-size:20px;margin:8px 0 10px}.card p,.card li{color:#b9c1ce;font-size:14px}.card ul,.card ol{padding-left:18px;margin:10px 0 0}
+.card .num{font:800 12px var(--font);color:var(--amber);letter-spacing:.14em}
+.card::after{content:"";position:absolute;inset:auto -40% -60% auto;width:280px;height:280px;background:radial-gradient(circle,#F59E0B1a,transparent 65%);pointer-events:none}
+/* ---------- command map ---------- */
+#command{max-width:none;padding:110px 3vw 80px}
+#command .head{max-width:1320px;margin:0 auto 24px}
+.mapwrap{position:relative;height:min(86vh,860px);min-height:560px;border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#090b0e;box-shadow:0 40px 120px #000a}
+#map{position:absolute;inset:0}
+#map2d{position:absolute;inset:0;width:100%;height:100%;display:none}
+.mapbar{position:absolute;left:14px;top:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;pointer-events:none;z-index:5}
+.mapbar>*{pointer-events:auto}
+.glass{background:var(--glass);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);border:1px solid #ffffff1a;border-radius:14px;box-shadow:0 12px 40px #0008}
+.seg{display:flex;padding:4px;gap:2px}.seg button{border:0;background:transparent;border-radius:9px;padding:6px 10px;font-size:12px;cursor:pointer;color:#cfd5df}
+.seg button.on{background:var(--amber);color:var(--obsidian);font-weight:700}
+.ctrl{display:flex;gap:10px;align-items:center;padding:8px 12px;font-size:12px;color:#cfd5df}.ctrl input[type=range]{width:96px;accent-color:var(--amber)}
+.status{position:absolute;left:14px;bottom:14px;z-index:5;padding:8px 12px;font-size:11px;color:#c9d0da;max-width:min(520px,70%)}
+.status b{color:var(--teal)}
+.legend{position:absolute;right:14px;bottom:14px;z-index:5;padding:10px 12px;font-size:11px;display:grid;gap:4px;max-width:260px}
+.legend span{display:flex;align-items:center;gap:7px}
+#vcard{position:absolute;right:14px;top:70px;z-index:6;width:min(330px,calc(100% - 28px));padding:16px 18px;opacity:0;transform:translateY(-8px) scale(.98);transition:opacity .25s,transform .25s;pointer-events:none}
+#vcard.show{opacity:1;transform:none;pointer-events:auto}
+#vcard h3{font-size:20px;margin:4px 0}#vcard .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:6px 0;border-bottom:1px solid #ffffff10}#vcard .row span{color:var(--muted)}
+#vcard .close{position:absolute;right:10px;top:8px;border:0;background:transparent;font-size:18px;cursor:pointer;color:var(--muted)}
+.livebar{height:6px;border-radius:6px;background:#ffffff14;overflow:hidden;margin:6px 0 2px}.livebar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--amber))}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:800;letter-spacing:.08em}
+.chip.stale{background:#ef444426;color:#fca5a5}.chip.fresh{background:#14b8a626;color:#5eead4}
+.pinlabel{font:800 10px var(--font);letter-spacing:.06em;color:#07080A;background:var(--amber);border-radius:6px;padding:4px 7px;white-space:nowrap;box-shadow:0 6px 20px #0009;transform:translateY(-18px)}
+.pinlabel em{display:block;font-style:normal;font-weight:800;color:#7a1d06;font-size:9px}
+.citylabel{font:700 12px var(--display);color:#e8ecf2;text-shadow:0 2px 8px #000;letter-spacing:.04em;pointer-events:none;white-space:nowrap}
+.maplibregl-ctrl-attrib{background:#0b0d10cc!important;color:#9aa3b2!important}.maplibregl-ctrl-attrib a{color:#cfd5df!important}
+/* ---------- pricing ---------- */
+.price{font:800 40px var(--display);letter-spacing:-.03em;margin:10px 0 2px}.price small{font-size:14px;color:var(--muted);font-weight:600}
+.card.featured{border-color:#F59E0B66;background:linear-gradient(160deg,#1b1a14,#0f1115)}
+.tag{display:inline-block;font:800 10px var(--font);letter-spacing:.14em;color:var(--obsidian);background:var(--teal);padding:4px 8px;border-radius:6px}
+.steps{counter-reset:s;display:grid;gap:14px;margin-top:26px}
+.steps div{counter-increment:s;display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:start;border-top:1px solid var(--line);padding-top:14px}
+.steps div::before{content:counter(s,decimal-leading-zero);font:800 22px var(--display);color:var(--amber)}
+.steps b{display:block;font-size:16px}.steps p{margin:4px 0 0;color:#b9c1ce;font-size:14px}
+.callout{border-left:3px solid var(--amber);padding:12px 16px;background:#F59E0B0d;border-radius:0 12px 12px 0;color:#d7dce4;font-size:14px;margin-top:22px}
+footer{padding:50px 6vw 70px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);max-width:1320px;margin:0 auto}
+@media(max-width:900px){.liveries{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;bottom:18px;scrollbar-width:none}.liveries .long,.liveries>span{display:none}.liveries .short{display:inline}
+ .mapbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mapbar .ctrl{display:none}.seg button{white-space:nowrap}.mapbar>.mode-badge{display:none}.status{max-width:calc(100% - 28px)}
+ .grid3,.grid2{grid-template-columns:1fr}.topnav nav a{display:none}.beat{left:5vw;right:5vw;max-width:none}.beat.right{text-align:left}.legend{display:none}#vcard{top:auto;bottom:60px}.ctrl input[type=range]{width:70px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<header class="topnav">
+ <div class="brand"><i>↗</i>FleetRelay <span style="font:600 12px var(--font);color:var(--muted)">3D Command · UAE</span></div>
+ <nav aria-label="Sections"><a href="#hero">Story</a><a href="#command">Command map</a><a href="#difference">Difference</a><a href="#guide">Guide</a><a href="#pricing">Pricing</a></nav>
+ <span class="mode-badge sim" id="modeBadge" title="Fictional fleet, fictional drivers, modelled timing">SIMULATION</span>
+</header>
+
+<section id="hero" aria-label="FleetRelay story">
+ <div class="stick">
+  <canvas id="busStage" aria-label="A 3D school bus drives toward the viewer as you scroll"></canvas>
+  <div class="vignette"></div><div class="progress" id="heroProgress"></div>
+  <div class="beat" data-beat="0" data-in="0" data-out=".2"><div class="eyebrow">FleetRelay · school transport resilience</div><h2>07:12. A bus stops. 28 students on board.</h2><p>Scroll to ride along. FleetRelay keeps the journey moving: replacement transport, vehicle recovery and a recorded handover chain.</p></div>
+  <div class="beat right" data-beat="1" data-in=".22" data-out=".45"><div class="eyebrow">Every seat accounted for</div><h2>Count first. Then dispatch.</h2><p>An aggregated passenger count opens the incident. No student names, no home addresses.</p><div class="stat-row" style="justify-content:flex-end"><div><b>28</b><span>on board</span></div><div><b>52</b><span>seats needed ≥ 28</span></div><div><b>45 s</b><span>GPS freshness limit</span></div></div></div>
+  <div class="beat" data-beat="2" data-in=".48" data-out=".7"><div class="eyebrow">Transparent eligibility</div><h2>A replacement you can explain.</h2><p>Free seats, distance on the road network, next-run conflicts and GPS freshness, each shown as a pass or a fail. A human dispatcher approves every dispatch.</p></div>
+  <div class="beat right" data-beat="3" data-in=".74" data-out="1.01"><div class="eyebrow">Now zoom out</div><h2>The whole fleet, across the Emirates.</h2><p>Continue into the 3D command map: liveried buses on road-snapped routes, recovery flatbeds and backup vans.</p></div>
+  <div class="liveries glass" id="liveries" role="group" aria-label="Bus livery"></div>
+  <span class="scrollcue">SCROLL ↓</span>
+ </div>
+</section>
+
+<section id="command" class="block" aria-label="3D command map">
+ <div class="head zp"><div class="kicker">3D command map · United Arab Emirates</div><h2>Every bus in its own livery, on the road.</h2>
+  <p class="lead">Hover or tap a bus to tilt the camera onto it. Vehicles follow precomputed road centrelines, sweep counter-clockwise around roundabouts and slow for junctions and school gates. All fleet data on this map is simulated.</p></div>
+ <div class="mapwrap zp" id="mapwrap">
+  <div id="map" role="region" aria-label="3D map of the UAE with simulated vehicles"></div><canvas id="map2d" aria-hidden="true"></canvas>
+  <div class="mapbar">
+   <div class="seg glass" id="regions" role="group" aria-label="Region"></div>
+   <div class="ctrl glass"><label>Pitch <input id="pitch" type="range" min="0" max="80" value="60"></label><label>Bearing <input id="bearing" type="range" min="-180" max="180" value="-20"></label></div>
+   <div class="seg glass" id="speeds" role="group" aria-label="Playback speed"><button data-speed="0">Pause</button><button data-speed="1">1×</button><button data-speed="4" class="on">4×</button><button data-speed="12">12×</button></div>
+   <span class="mode-badge sim" style="margin-left:auto">SIMULATION</span>
+  </div>
+  <div id="vcard" class="glass" role="dialog" aria-live="polite" aria-label="Vehicle details"></div>
+  <div class="status glass" id="mapStatus">Loading map engine…</div>
+  <div class="legend glass" id="legend"></div>
+ </div>
+</section>
+
+<section id="difference" class="block" aria-label="What makes FleetRelay different">
+ <div class="zp"><div class="kicker">Three differentiators</div><h2>Built for the moment things go wrong.</h2>
+ <p class="lead">Product hypotheses to validate with operators in a pilot. Not measured outcomes.</p></div>
+ <div class="grid3">
+  <div class="card zp"><div class="num">01</div><h3>Chain-of-custody handover timeline</h3><p>Aggregated passenger count → replacement seats ≥ count (enforced) → pickup confirmed → destination handover → recovery truck receipt. Each step is time-stamped by a named dispatcher. Never names or addresses.</p></div>
+  <div class="card zp"><div class="num">02</div><h3>Transparent candidate eligibility</h3><p>Every candidate shows why it is in or out: free seats, road-network distance, next scheduled run conflict, GPS freshness, and driver declines. The system suggests; a human dispatcher approves.</p></div>
+  <div class="card zp"><div class="num">03</div><h3>Offline &amp; stale-signal resilience</h3><p>Map engines and the Al Ain road extract ship with the app. Positions older than 45 s are badged <b>STALE</b> and excluded until a manual driver check-in. A Fail-Safe Protocol and an emergency dispatch freeze sit one click away.</p></div>
+ </div>
+</section>
+
+<section id="guide" class="block" aria-label="Executive overview and UAE implementation guide">
+ <div class="zp"><div class="kicker">Executive overview &amp; UAE implementation guide</div><h2>What FleetRelay is, and how it goes live.</h2></div>
+ <div class="grid2">
+  <div class="card zp"><div class="num">WHAT</div><h3>A breakdown response desk for passenger fleets</h3><p>FleetRelay is a dispatcher console for school and staff transport operators. When a bus breaks down it coordinates two jobs at once: moving the passengers onto a suitable replacement, and recovering the disabled vehicle, with every handover recorded.</p></div>
+  <div class="card zp"><div class="num">WHY</div><h3>Phone calls do not leave a record</h3><p>Breakdown response often runs on calls and chat messages. Afterwards it can be hard to show which bus had enough seats, who confirmed the transfer, when students reached school, and when the recovery truck signed for the vehicle.</p></div>
+  <div class="card zp"><div class="num">DIFFERENCE</div><h3>Accountability, not just tracking</h3><ul><li>Passenger transfer and vehicle recovery tracked as separate, linked jobs.</li><li>Seat capacity enforced before any transfer can be confirmed.</li><li>A management PDF with the full chain and eligibility reasons, badged SIMULATION or LIVE PILOT.</li></ul></div>
+  <div class="card zp"><div class="num">HONEST SCOPE</div><h3>What it is not</h3><p>Not an emergency service, not certified telematics, and not a substitute for the operator's safety procedures or emirate transport-authority rules. Suggestions are rule-based and advisory. In an emergency, call 999 or 998 first.</p></div>
+ </div>
+ <div class="zp" style="margin-top:60px"><div class="kicker">Implementation</div><h2 style="font-size:clamp(26px,3vw,40px)">From workshop to live pilot.</h2></div>
+ <div class="steps zp">
+  <div><span><b>Discovery workshop</b><p>Fleet list, seat capacities, depots, run schedules and escalation contacts. We agree what "eligible" means for your operation.</p></span></div>
+  <div><span><b>Dispatcher Command Portal: <code>dispatch.yourfleet.ae</code></b><p>A cloud portal on your own .ae domain. Signed-in dispatchers and managers, role-based access, audit log, management PDF exports.</p></span></div>
+  <div><span><b>Zero-install driver links</b><p>Each driver receives a tokenised browser link per run (SMS or WhatsApp). No app store install. The browser asks for GPS consent only while the bus is safely parked; drivers never handle the phone while driving.</p></span></div>
+  <div><span><b>LIVE PILOT on a few buses</b><p>Every screen and PDF shows a LIVE PILOT badge. Stale-signal rules (45 s), manual check-ins and the Fail-Safe Protocol are drilled with dispatchers before go-live.</p></span></div>
+  <div><span><b>Go-live and review</b><p>Expand depot by depot. Retention, privacy notices and data-processing terms are reviewed with your legal adviser against UAE data-protection law before live data is collected.</p></span></div>
+ </div>
+ <p class="callout">Demo routes are precomputed OSRM car routes over OpenStreetMap. A production deployment needs licensed or self-hosted routing tuned for heavy vehicles, verified school gate pins and field testing.</p>
+</section>
+
+<section id="pricing" class="block" aria-label="Pricing">
+ <div class="zp"><div class="kicker">Pricing · AED</div><h2>Clear, fixed deployment pricing.</h2><p class="lead">Indicative pricing. Final scope is confirmed in a written quotation.</p></div>
+ <div class="grid3">
+  <div class="card zp featured"><span class="tag">MOST TEAMS</span><h3>Fleet Starter Deployment</h3><div class="price">AED 12,500 <small>one-time</small></div><ul><li>Up to 25 buses</li><li>Custom .ae Dispatcher Command Portal</li><li>Zero-install driver links</li><li>50% advance to start</li></ul></div>
+  <div class="card zp"><h3>Multi-Depot Fleet</h3><div class="price">AED 16,500 <small>one-time</small></div><ul><li>Up to 75 buses</li><li>Multiple depots and dispatcher teams</li><li>Custom .ae portal and driver links</li><li>50% advance to start</li></ul></div>
+  <div class="card zp"><h3>Annual Maintenance Contract</h3><div class="price">AED 2,400 <small>/ year</small></div><ul><li>Hosting</li><li>Map and OSRM routing updates</li><li>Backups</li><li>WhatsApp and email support SLA</li></ul></div>
+ </div>
+</section>
+
+<footer>
+ <span class="mode-badge sim">SIMULATION</span>
+ <p>An Anjalo Theophine Wilson project demo. Vehicles, drivers, passenger counts, liveries, run windows and GPS ages are fictional. School gate positions are approximate; any pin marked <b>DEMO PIN — VERIFY BEFORE PILOT</b> has not been verified on site. Abu Dhabi, Dubai and Sharjah zones show parked demo vehicles only. The generic 52-seat heavy-duty bus model carries no manufacturer branding.</p>
+ <p>Map data © OpenStreetMap contributors (ODbL). Online tiles: OpenFreeMap / OpenMapTiles. Terrain: Mapzen Terrarium tiles on AWS Open Data. Rendering: MapLibre GL JS (BSD-3-Clause) and Three.js (MIT), bundled for offline use.</p>
+</footer>
+
+<script id="routeData" type="application/json"></script>
+<script id="localMapData" type="application/json"></script>
+<script>
+/* FLEET3D_DATA_START */
+const LIVERIES={
+ AJ:{name:'Al Ain Juniors',body:'#158550',accent:'#f6faf4'},
+ IS:{name:'Indian School',body:'#317bd3',accent:'#f5f9ff'},
+ OE:{name:'Our Own English High School',body:'#a87553',accent:'#7d503a'},
+ AS:{name:'Al Sanawbar School',body:'#56ae77',accent:'#6aaaae'},
+ AD:{name:'Al Dhafra School',body:'#9259ad',accent:'#f4cc75'},
+ GEN:{name:'Generic school bus',body:'#F59E0B',accent:'#111111'}
+};
+const REGIONS=[
+ {id:'uae',label:'UAE',center:[54.9,24.6],zoom:6.6,pitch:35,bearing:0},
+ {id:'alain',label:'Al Ain',center:[55.705,24.205],zoom:13.6,pitch:62,bearing:-20},
+ {id:'auh',label:'Abu Dhabi',center:[54.577,24.419],zoom:14.6,pitch:62,bearing:30},
+ {id:'dxb',label:'Dubai',center:[55.2,25.113],zoom:14.6,pitch:62,bearing:-35},
+ {id:'shj',label:'Sharjah',center:[55.38,25.3],zoom:14.4,pitch:60,bearing:15},
+ {id:'north',label:'Northern Emirates',center:[55.85,25.55],zoom:9.2,pitch:45,bearing:-10}
+];
+// Demo-only zones outside the bundled Al Ain extract: parked vehicles, unverified pins.
+const DEMO_ZONES=[
+ {id:'AUH-Z1',label:'Abu Dhabi demo school zone',pin:[24.4192,54.5772],vehicles:3},
+ {id:'DXB-Z1',label:'Dubai demo school zone',pin:[25.1131,55.2003],vehicles:3},
+ {id:'SHJ-Z1',label:'Sharjah demo school zone',pin:[25.3004,55.3801],vehicles:2}
+];
+const CITIES=[['Abu Dhabi',[24.4539,54.3773]],['Al Ain',[24.2075,55.7447]],['Dubai',[25.2048,55.2708]],['Sharjah',[25.3463,55.4209]],['Ajman',[25.4052,55.5136]],['Umm Al Quwain',[25.5647,55.5552]],['Ras Al Khaimah',[25.7895,55.9432]],['Fujairah',[25.1288,56.3265]]];
+/* FLEET3D_DATA_END */
+
+/* PLAYER_START */
+// Time-parameterised playback along a road-snapped route (points [lat,lng], t seconds, v m/s).
+const Player={
+ duration(route,dwell=12){return route.t[route.t.length-1]+dwell;},
+ locate(route,time){
+  const t=route.t,n=t.length,T=t[n-1];
+  if(time<=0)return {i:0,f:0};
+  if(time>=T)return {i:n-2,f:1};
+  let lo=0,hi=n-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(t[mid]<=time)lo=mid;else hi=mid;}
+  const span=t[hi]-t[lo];
+  return {i:lo,f:span>0?(time-t[lo])/span:0};
+ },
+ sample(route,time){
+  const {i,f}=this.locate(route,time),p=route.points,a=p[i],b=p[Math.min(i+1,p.length-1)];
+  const lat=a[0]+(b[0]-a[0])*f,lng=a[1]+(b[1]-a[1])*f;
+  const k=Math.cos(lat*Math.PI/180);
+  let j=i;while(j<p.length-1&&p[j+1][0]===p[j][0]&&p[j+1][1]===p[j][1])j++;
+  const c=p[Math.min(j+1,p.length-1)],d=p[j];
+  const heading=Math.atan2(c[0]-d[0],(c[1]-d[1])*k); // radians, 0 = east, CCW
+  const speed=route.v[i]+(route.v[Math.min(i+1,p.length-1)]-route.v[i])*f;
+  return {lat,lng,heading,speed};
+ }
+};
+/* PLAYER_END */
+</script>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const VENDOR=window.FLEET_VENDOR_BASE||(location.protocol==='about:'?'app/static/vendor/':'static/vendor/');
+const abs=u=>new URL(u,document.baseURI).href;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(location.protocol==='about:')document.body.classList.add('embedded'); // inside the Streamlit shell: its view switcher sits top-centre
+let routeData=null,localMap=null;
+try{routeData=JSON.parse($('routeData').textContent||'null');}catch(e){}
+try{localMap=JSON.parse($('localMapData').textContent||'null');}catch(e){}
+
+async function loadThree(){
+ for(const src of [abs(VENDOR+'three/three.module.min.js'),'https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js']){
+  try{return await import(src);}catch(e){}
+ }
+ return null;
+}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+function loadCss(href){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l);}
+async function loadMapLibre(){
+ const sets=[[VENDOR+'maplibre/maplibre-gl.js',VENDOR+'maplibre/maplibre-gl.css'],['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css']];
+ for(const [js,css] of sets){try{await loadScript(abs(js));loadCss(abs(css));if(window.maplibregl)return window.maplibregl;}catch(e){}}
+ return null;
+}
+async function probe(url,ms=3500){
+ try{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);const r=await fetch(url,{signal:c.signal,mode:'cors'});clearTimeout(t);return r.ok?r:null;}catch(e){return null;}
+}
+
+/* ================================================================
+   Bus model: generic 52-seat heavy-duty school bus (no maker badge)
+   Built y-up, forward = +X, length 12 m, width 2.5 m, height 3.2 m.
+   ================================================================ */
+function textPanel(THREE,lines,{w=512,h=128,bg='#F59E0B',fg='#07080A',font='800 60px Inter, Arial'}={}){
+ const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';
+ lines.forEach((l,i)=>{g.font=l.font||font;g.fillText(l.text,w/2,h*(i+1)/(lines.length+1));});
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+function makeBus(THREE,livery,opts={}){
+ const detail=opts.detail??1;
+ const g=new THREE.Group();g.name='bus';
+ const paint=new THREE.MeshPhysicalMaterial({color:livery.body,metalness:.35,roughness:.36,clearcoat:1,clearcoatRoughness:.12});
+ const accent=new THREE.MeshStandardMaterial({color:livery.accent,metalness:.2,roughness:.5});
+ const black=new THREE.MeshStandardMaterial({color:0x0b0c0e,metalness:.3,roughness:.55});
+ const chrome=new THREE.MeshStandardMaterial({color:0xcfd4da,metalness:1,roughness:.18});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x0b1118,metalness:.6,roughness:.06,clearcoat:1,envMapIntensity:1.4});
+ const tyre=new THREE.MeshStandardMaterial({color:0x111214,roughness:.92});
+ const rim=new THREE.MeshStandardMaterial({color:0xb9bec6,metalness:.9,roughness:.28});
+ const headMat=new THREE.MeshStandardMaterial({color:0xfff6dc,emissive:0xfff2cf,emissiveIntensity:2.4});
+ const tailMat=new THREE.MeshStandardMaterial({color:0x7a0b0b,emissive:0xff2a1a,emissiveIntensity:1.2});
+ const ambMat=new THREE.MeshStandardMaterial({color:0x7a4b00,emissive:0xffa000,emissiveIntensity:0});
+ const L=12,W=2.5,H=3.2,c=0.38,base=.42;
+ // body shell: side profile extruded across the width, rounded roof corners, raked front
+ const s=new THREE.Shape();
+ s.moveTo(-L/2,base);s.lineTo(L/2-.15,base);s.lineTo(L/2,base+.25);s.lineTo(L/2+.02,H-c-.25);
+ s.quadraticCurveTo(L/2-.05,H,L/2-c-.15,H);s.lineTo(-L/2+c,H);s.quadraticCurveTo(-L/2,H,-L/2,H-c);s.lineTo(-L/2,base);
+ const body=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:W-.12,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:detail?3:1,curveSegments:detail?10:3}),paint);
+ body.position.z=-(W-.12)/2;g.add(body);
+ const add=(geo,mat,x,y,z,ry=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;};
+ // panoramic window band both sides + pillars
+ for(const side of [-1,1]){
+  add(new THREE.BoxGeometry(L-1.9,.98,.04),glass,-.35,2.2,side*(W/2+.005));
+  for(let x=-L/2+.9;x<L/2-1.3;x+=1.18)add(new THREE.BoxGeometry(.09,1.0,.05),paint,x,2.2,side*(W/2+.012));
+  // belt lines (school livery accent + black)
+  add(new THREE.BoxGeometry(L-.3,.16,.03),accent,0,1.55,side*(W/2+.02));
+  add(new THREE.BoxGeometry(L-.3,.1,.03),black,0,1.18,side*(W/2+.02));
+  add(new THREE.BoxGeometry(L-.4,.22,.03),black,0,.55,side*(W/2+.02)); // rubbing strip
+ }
+ // passenger door (right side in UAE), front
+ add(new THREE.BoxGeometry(1.05,2.05,.05),glass,L/2-1.25,1.45,W/2+.02);
+ add(new THREE.BoxGeometry(.05,2.05,.06),black,L/2-1.25,1.45,W/2+.03);
+ // windscreen (two panes) and rear window
+ add(new THREE.BoxGeometry(.05,1.5,W-.2),glass,L/2+.1,2.0,0);
+ add(new THREE.BoxGeometry(.07,1.5,.07),black,L/2+.11,2.0,0);
+ add(new THREE.BoxGeometry(.04,.04,1.1),black,L/2+.13,1.32,-.45).rotation.x=.5; // wipers
+ add(new THREE.BoxGeometry(.04,.04,1.1),black,L/2+.13,1.32,.55).rotation.x=.5;
+ add(new THREE.BoxGeometry(.05,.95,W-.5),glass,-L/2-.09,2.3,0);
+ // destination / sign box above windscreen
+ const sign=textPanel(THREE,[{text:'SCHOOL BUS',font:'800 64px Inter, Arial'},{text:'حافلة مدرسية',font:'800 54px Tahoma, Arial'}],{h:192,bg:'#F59E0B'});
+ add(new THREE.BoxGeometry(.06,.42,1.7),new THREE.MeshStandardMaterial({map:sign,emissive:0xffffff,emissiveMap:sign,emissiveIntensity:.35}),L/2+.03,2.95,0).rotation.y=0;
+ const rearSign=add(new THREE.BoxGeometry(.06,.42,1.7),new THREE.MeshStandardMaterial({map:sign,emissive:0xffffff,emissiveMap:sign,emissiveIntensity:.3}),-L/2-.03,2.95,0);rearSign.rotation.y=Math.PI;
+ // black grille + slats, bumpers
+ add(new THREE.BoxGeometry(.06,.62,1.5),black,L/2+.04,.98,0);
+ for(let i=0;i<5;i++)add(new THREE.BoxGeometry(.07,.03,1.4),chrome,L/2+.05,.74+i*.11,0);
+ add(new THREE.BoxGeometry(.22,.3,W+.06),black,L/2+.08,.5,0);
+ add(new THREE.BoxGeometry(.2,.3,W+.06),black,-L/2-.07,.5,0);
+ // headlights, indicators, tail lights
+ for(const side of [-1,1]){
+  const hl=add(new THREE.BoxGeometry(.08,.22,.46),headMat,L/2+.04,.98,side*.93);hl.name='headlight';
+  add(new THREE.BoxGeometry(.08,.12,.2),ambMat,L/2+.04,.76,side*1.06).name='indicator';
+  add(new THREE.BoxGeometry(.08,.34,.18),tailMat,-L/2-.04,1.0,side*1.06).name='tail';
+  add(new THREE.BoxGeometry(.08,.12,.18),ambMat,-L/2-.04,.74,side*1.06).name='indicator';
+  // mirrors on arms
+  add(new THREE.BoxGeometry(.05,.05,.55),black,L/2-.1,2.55,side*(W/2+.27));
+  add(new THREE.BoxGeometry(.05,.5,.05),black,L/2-.1,2.3,side*(W/2+.53));
+  add(new THREE.BoxGeometry(.12,.46,.24),black,L/2-.05,2.15,side*(W/2+.56));
+ }
+ // roof: two emergency hatches + AC pod
+ add(new THREE.BoxGeometry(.85,.07,.85),black,2.2,H+.04,0);
+ add(new THREE.BoxGeometry(.85,.07,.85),black,-2.6,H+.04,0);
+ add(new THREE.BoxGeometry(2.6,.24,1.5),new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:.6}),-.2,H+.12,0);
+ // amber roof marker lights
+ for(const x of [L/2-.35,-L/2+.35])for(const z of [-.6,.6])add(new THREE.SphereGeometry(.07,8,6),ambMat,x,H+.02,z).name='roofLamp';
+ // stop-sign arm (left / driver side)
+ if(detail){
+  const stopTex=textPanel(THREE,[{text:'STOP',font:'900 64px Inter, Arial'},{text:'قف',font:'900 56px Tahoma, Arial'}],{w:256,h:256,bg:'#c1121f',fg:'#ffffff'});
+  const oct=new THREE.Mesh(new THREE.CircleGeometry(.32,8),new THREE.MeshStandardMaterial({map:stopTex,side:THREE.DoubleSide}));
+  oct.position.set(L/2-2.4,1.7,-(W/2+.06));oct.rotation.y=Math.PI;oct.rotation.z=Math.PI/8;g.add(oct);
+ }
+ // wheels with arches (rear duals implied by wider tyre)
+ const wheels=[];
+ for(const [x,wd] of [[L/2-2.35,.32],[-L/2+2.9,.5]])for(const side of [-1,1]){
+  const w=new THREE.Group();
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,wd,detail?24:10),tyre);t.rotation.x=Math.PI/2;w.add(t);
+  const r=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,wd+.02,detail?16:8),rim);r.rotation.x=Math.PI/2;w.add(r);
+  if(detail)for(let k=0;k<6;k++){const n=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,wd+.04),chrome);n.position.set(Math.cos(k*Math.PI/3)*.18,Math.sin(k*Math.PI/3)*.18,0);w.add(n);}
+  w.position.set(x,.52,side*(W/2-wd/2+.04));g.add(w);wheels.push(w);
+  add(new THREE.BoxGeometry(1.3,.12,.06),black,x,1.1,side*(W/2+.03));
+ }
+ g.userData={wheels,headMat,tailMat,ambMat,paint,accent};
+ g.traverse(o=>{if(o.isMesh){o.castShadow=!!opts.shadows;o.receiveShadow=false;}});
+ return g;
+}
+function setLivery(bus,livery){bus.userData.paint.color.set(livery.body);bus.userData.accent.color.set(livery.accent);}
+function makeVan(THREE,color='#14B8A6'){
+ const g=new THREE.Group();
+ const paint=new THREE.MeshPhysicalMaterial({color,metalness:.3,roughness:.4,clearcoat:.8});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x0b1118,metalness:.6,roughness:.08});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(5.6,2.1,2.0),paint);body.position.y=1.4;g.add(body);
+ const nose=new THREE.Mesh(new THREE.BoxGeometry(.9,1.1,1.96),paint);nose.position.set(3.1,.95,0);g.add(nose);
+ const ws=new THREE.Mesh(new THREE.BoxGeometry(.05,.8,1.8),glass);ws.position.set(2.82,1.95,0);ws.rotation.z=-.35;g.add(ws);
+ for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(3.8,.55,.04),glass);w.position.set(-.3,1.95,s*1.01);g.add(w);}
+ const tyre=new THREE.MeshStandardMaterial({color:0x111214,roughness:.9}),wheels=[];
+ for(const x of [2.3,-1.9])for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.26,14),tyre);w.rotation.x=Math.PI/2;w.position.set(x,.38,s*.9);g.add(w);wheels.push(w);}
+ const head=new THREE.MeshStandardMaterial({color:0xfff6dc,emissive:0xfff2cf,emissiveIntensity:2});
+ for(const s of [-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.06,.16,.3),head);h.position.set(3.56,1.0,s*.7);g.add(h);}
+ g.userData={wheels};return g;
+}
+function makeFlatbed(THREE){
+ const g=new THREE.Group();
+ const cab=new THREE.MeshPhysicalMaterial({color:'#2f6fd6',metalness:.35,roughness:.35,clearcoat:.8});
+ const steel=new THREE.MeshStandardMaterial({color:0x30343b,metalness:.7,roughness:.45});
+ const glass=new THREE.MeshPhysicalMaterial({color:0x0b1118,metalness:.6,roughness:.08});
+ const c=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.5,2.45),cab);c.position.set(4.3,1.75,0);g.add(c);
+ const ws=new THREE.Mesh(new THREE.BoxGeometry(.05,1.0,2.2),glass);ws.position.set(5.52,2.3,0);g.add(ws);
+ const bed=new THREE.Mesh(new THREE.BoxGeometry(8.2,.3,2.5),steel);bed.position.set(-1.2,1.25,0);bed.rotation.z=-.02;g.add(bed);
+ const chassis=new THREE.Mesh(new THREE.BoxGeometry(10.4,.4,1.2),steel);chassis.position.set(0,.85,0);g.add(chassis);
+ const beacon=new THREE.MeshStandardMaterial({color:0x7a4b00,emissive:0xffa000,emissiveIntensity:2});
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(.3,.15,1.6),beacon);bar.position.set(4.3,3.08,0);bar.name='beacon';g.add(bar);
+ const tyre=new THREE.MeshStandardMaterial({color:0x111214,roughness:.9}),wheels=[];
+ for(const x of [4.3,-2.4,-3.8])for(const s of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.4,14),tyre);w.rotation.x=Math.PI/2;w.position.set(x,.5,s*1.05);g.add(w);wheels.push(w);}
+ g.userData={wheels,beacon};return g;
+}
+function envMap(THREE,renderer){
+ const scene=new THREE.Scene();
+ const sky=new THREE.Mesh(new THREE.SphereGeometry(50,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{},
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 p;void main(){float h=p.y*.5+.5;vec3 c=mix(vec3(.02,.025,.03),vec3(.16,.18,.22),smoothstep(.35,1.,h));c+=vec3(1.,.55,.12)*pow(max(0.,1.-abs(p.y-.08)*5.),3.)*.9;gl_FragColor=vec4(c,1.);}'}));
+ scene.add(sky);
+ for(const [x,y,z,col,s] of [[18,14,6,0xffffff,8],[-16,10,-12,0x14B8A6,6],[0,22,0,0xfff1d6,10]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s),new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);scene.add(m);}
+ const pm=new THREE.PMREMGenerator(renderer);const tex=pm.fromScene(scene,.02).texture;pm.dispose();return tex;
+}
+
+/* ================================================================
+   HERO — the bus is the character: it drives in, the camera zooms
+   onto its face, orbits along the side, then rises to an aerial.
+   ================================================================ */
+async function hero(THREE){
+ const canvas=$('busStage');
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+ renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x07080A);scene.fog=new THREE.Fog(0x07080A,40,190);
+ scene.environment=envMap(THREE,renderer);
+ const camera=new THREE.PerspectiveCamera(34,1,.1,500);
+ scene.add(new THREE.HemisphereLight(0xbfd4ff,0x0a0b0d,.55));
+ const key=new THREE.DirectionalLight(0xffe2b0,2.4);key.position.set(30,40,18);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+ Object.assign(key.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:120});scene.add(key);
+ const rim=new THREE.DirectionalLight(0x14B8A6,1.1);rim.position.set(-30,12,-25);scene.add(rim);
+ // ground + road
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:0x0b0c0f,roughness:.95}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(600,11),new THREE.MeshStandardMaterial({color:0x15171b,roughness:.82,metalness:.05}));road.rotation.x=-Math.PI/2;road.position.y=.01;road.receiveShadow=true;scene.add(road);
+ const dash=new THREE.MeshStandardMaterial({color:0xeeeeee,emissive:0x333333});
+ for(let x=-300;x<300;x+=9){const d=new THREE.Mesh(new THREE.PlaneGeometry(4.2,.14),dash);d.rotation.x=-Math.PI/2;d.position.set(x,.02,0);scene.add(d);}
+ const edge=new THREE.MeshStandardMaterial({color:0x3a2a05,emissive:0xF59E0B,emissiveIntensity:1.4});
+ for(const z of [-5.3,5.3]){const e=new THREE.Mesh(new THREE.PlaneGeometry(600,.1),edge);e.rotation.x=-Math.PI/2;e.position.set(0,.025,z);scene.add(e);}
+ const studs=new THREE.InstancedMesh(new THREE.BoxGeometry(.18,.05,.18),new THREE.MeshStandardMaterial({color:0x111111,emissive:0xEAB308,emissiveIntensity:2}),140);
+ {const m=new THREE.Matrix4();let i=0;for(let x=-300;x<300&&i<140;x+=8.6){for(const z of [-5.6,5.6]){if(i>=140)break;m.makeTranslation(x,.03,z);studs.setMatrixAt(i++,m);}}scene.add(studs);}
+ // street lamps
+ const pole=new THREE.MeshStandardMaterial({color:0x22252b,metalness:.6,roughness:.4}),lampMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffd9a0,emissiveIntensity:3});
+ for(let x=-240;x<240;x+=34){const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,8,8),pole);p.position.set(x,4,-8.5);scene.add(p);const h=new THREE.Mesh(new THREE.BoxGeometry(1.4,.12,.36),lampMat);h.position.set(x,8,-7.8);scene.add(h);}
+ // skyline blocks (abstract city, low poly)
+ const blockMat=new THREE.MeshStandardMaterial({color:0x101319,roughness:.7,metalness:.3,emissive:0x0a0c10});
+ const winMat=new THREE.MeshStandardMaterial({color:0x111111,emissive:0xF59E0B,emissiveIntensity:.5});
+ let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let i=0;i<70;i++){const w=6+rnd()*14,h=6+rnd()*42,d=6+rnd()*14;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),blockMat);b.position.set(-260+i*7.6+rnd()*4,h/2,-(22+rnd()*60));scene.add(b);
+  if(rnd()>.4){const s=new THREE.Mesh(new THREE.PlaneGeometry(w*.7,.25),winMat);s.position.set(b.position.x,h*(.3+rnd()*.6),b.position.z+d/2+.02);scene.add(s);}}
+ // the character
+ const bus=makeBus(THREE,LIVERIES.GEN,{detail:1,shadows:true});scene.add(bus);
+ // replacement bus (arrives in the second half) in a different livery
+ const relief=makeBus(THREE,LIVERIES.AJ,{detail:1,shadows:true});relief.position.set(-140,0,-2.9);scene.add(relief);
+ const headGlow=new THREE.SpotLight(0xfff1d0,60,60,.42,.5,1.4);headGlow.position.set(6.2,1,0);bus.add(headGlow);headGlow.target.position.set(30,0,0);bus.add(headGlow.target);
+ // livery chips
+ const chips=$('liveries');let active='GEN';
+ const keys=['GEN','AJ','OE','IS','AS','AD'];
+ chips.innerHTML=keys.map(k=>`<button data-livery="${k}" aria-pressed="${k===active}"><i class="swatch" style="background:linear-gradient(135deg,${LIVERIES[k].body} 55%,${LIVERIES[k].accent} 56%)"></i><span class="long">${k==='GEN'?'Generic amber':LIVERIES[k].name}</span><span class="short">${k==='GEN'?'Amber':k}</span></button>`).join('')+'<span style="font-size:10px;color:var(--muted);align-self:center;padding:0 6px">Fictional demo liveries</span>';
+ chips.addEventListener('click',e=>{const b=e.target.closest('button[data-livery]');if(!b)return;active=b.dataset.livery;setLivery(bus,LIVERIES[active]);chips.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+ // scroll choreography
+ const heroEl=$('hero'),beats=[...document.querySelectorAll('.beat')];
+ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const keyCam=[ // p, camera pos, look-at
+  [0,[34,9,30],[-48,1.5,0]],       // waiting ahead of the bus as it approaches with headlights on
+  [.18,[16,4.5,20],[-14,1.6,0]],
+  [.36,[14,2.4,8.5],[4,1.8,0]],     // zoom onto the face of the bus
+  [.5,[9,1.7,5.2],[2,1.9,0]],
+  [.66,[-6,4.6,17],[-2,1.6,-1.4]],  // orbit along the side, relief bus alongside
+  [.82,[-16,9,16],[-4,1,-1.4]],
+  [1,[-10,90,40],[-4,0,-1.4]]       // rise to aerial
+ ];
+ function camAt(p){
+  let i=0;while(i<keyCam.length-2&&p>keyCam[i+1][0])i++;
+  const [p0,a0,l0]=keyCam[i],[p1,a1,l1]=keyCam[i+1];const t=ease(Math.min(1,Math.max(0,(p-p0)/(p1-p0))));
+  return [a0.map((v,k)=>lerp(v,a1[k],t)),l0.map((v,k)=>lerp(v,l1[k],t))];
+ }
+ function busX(p){ // drives in, brakes to a stop by p=.4
+  if(p<.4){const t=p/.4;return lerp(-62,0,1-Math.pow(1-t,2.2));}
+  return 0;
+ }
+ function reliefX(p){if(p<.5)return -140;if(p>.72)return -1.5;const t=(p-.5)/.22;return lerp(-140,-1.5,1-Math.pow(1-t,2.6));}
+ let progress=0,target=0,lastX=bus.position.x,lastR=relief.position.x,clock=0,raf=0,visible=true;
+ function measure(){const r=heroEl.getBoundingClientRect(),total=r.height-innerHeight;target=Math.min(1,Math.max(0,-r.top/Math.max(1,total)));visible=r.bottom>0&&r.top<innerHeight;}
+ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<700?48:34;camera.updateProjectionMatrix();}
+ addEventListener('resize',()=>{resize();measure();});addEventListener('scroll',measure,{passive:true});resize();measure();
+ let prev=performance.now();
+ function frame(now){
+  raf=requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;clock+=dt;
+  if(!visible)return;
+  progress+=(target-progress)*(reduced?1:1-Math.exp(-dt*7));
+  const p=progress;
+  const [cp,lp]=camAt(p);camera.position.set(...cp);camera.lookAt(...lp);
+  bus.position.x=busX(p);relief.position.x=reliefX(p);
+  const v=(bus.position.x-lastX)/Math.max(dt,1e-3),vr=(relief.position.x-lastR)/Math.max(dt,1e-3);lastX=bus.position.x;lastR=relief.position.x;
+  for(const w of bus.userData.wheels)w.rotation.z-=v*dt/.52;
+  for(const w of relief.userData.wheels)w.rotation.z-=vr*dt/.52;
+  bus.position.y=Math.sin(clock*9)*.012*Math.min(1,Math.abs(v)/8)+(Math.abs(v)<.2?Math.sin(clock*2.2)*.004:0); // idle shake
+  bus.rotation.z=Math.max(-.02,Math.min(.02,-(v-(bus.userData.v||0))*.004));bus.userData.v=v; // brake dive
+  const hazard=p>.38&&p<.78?(Math.sin(clock*7)>0?3:0):0;bus.userData.ambMat.emissiveIntensity=hazard;
+  bus.userData.tailMat.emissiveIntensity=Math.abs(v)<2&&p>.3?2.6:1.2;
+  relief.userData.ambMat.emissiveIntensity=p>.5&&p<.74&&Math.sin(clock*7)>0?3:0;
+  $('heroProgress').style.width=(p*100)+'%';
+  for(const b of beats){const a=+b.dataset.in,o=+b.dataset.out,m=(a+o)/2,half=(o-a)/2;const d=Math.min(1,Math.abs(p-m)/half);const op=Math.max(0,1-Math.pow(d,4));
+   b.style.opacity=op.toFixed(3);b.style.transform=`translateY(calc(-50% + ${((p-m)/half*-40).toFixed(1)}px)) scale(${(.92+.08*op).toFixed(3)})`;}
+  renderer.render(scene,camera);
+ }
+ raf=requestAnimationFrame(frame);
+ window.__fleetHero={get progress(){return progress;},bus,scene};
+}
+
+/* ================================================================
+   COMMAND MAP — MapLibre GL with a Three.js custom vehicle layer
+   ================================================================ */
+function offlineStyle(withTerrain){
+ const roads={type:'FeatureCollection',features:[]},areas={type:'FeatureCollection',features:[]};
+ if(localMap){
+  for(const [kind,lines] of Object.entries(localMap.roads||{}))for(const l of lines)roads.features.push({type:'Feature',properties:{kind},geometry:{type:'LineString',coordinates:l.map(p=>[p[1],p[0]])}});
+  for(const [kind,polys] of Object.entries(localMap.areas||{}))for(const poly of polys)areas.features.push({type:'Feature',properties:{kind},geometry:{type:'Polygon',coordinates:poly.map(r=>r.map(p=>[p[1],p[0]]))}});
+ }
+ const style={version:8,sources:{roads:{type:'geojson',data:roads},areas:{type:'geojson',data:areas}},layers:[
+  {id:'bg',type:'background',paint:{'background-color':'#0a0c10'}},
+  {id:'green',type:'fill',source:'areas',filter:['==',['get','kind'],'green'],paint:{'fill-color':'#0f1d17','fill-opacity':.9}},
+  {id:'water',type:'fill',source:'areas',filter:['==',['get','kind'],'water'],paint:{'fill-color':'#0b1a24'}},
+  {id:'road-casing',type:'line',source:'roads',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#05060a','line-width':['interpolate',['exponential',1.6],['zoom'],11,['match',['get','kind'],['motorway','trunk'],3,'primary',2.4,'secondary',2,1],17,['match',['get','kind'],['motorway','trunk'],34,'primary',28,'secondary',24,'tertiary',20,14]]}},
+  {id:'road',type:'line',source:'roads',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','kind'],['motorway','trunk'],'#4a3a17','primary','#3a3224','secondary','#2e2c28','#23262c'],'line-width':['interpolate',['exponential',1.6],['zoom'],11,['match',['get','kind'],['motorway','trunk'],2,'primary',1.6,'secondary',1.2,.5],17,['match',['get','kind'],['motorway','trunk'],30,'primary',24,'secondary',20,'tertiary',16,11]]}}
+ ]};
+ if(withTerrain){
+  style.sources.dem={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen Terrarium (AWS Open Data)'};
+  style.sources.hill={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14};
+  style.layers.splice(1,0,{id:'hillshade',type:'hillshade',source:'hill',paint:{'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#2a2f38','hillshade-accent-color':'#14B8A6','hillshade-exaggeration':.35}});
+  style.terrain={source:'dem',exaggeration:1.25};
+ }
+ return style;
+}
+function onlineStyle(base){
+ const style=JSON.parse(JSON.stringify(base));
+ const vector=Object.entries(style.sources).find(([,s])=>s.type==='vector');
+ style.sources.dem={type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen Terrarium (AWS Open Data)'};
+ style.terrain={source:'dem',exaggeration:1.25};
+ style.layers=style.layers.filter(l=>l.type!=='fill-extrusion'&&!/^building/.test(l.id));
+ if(vector){
+  const idx=style.layers.findIndex(l=>l.type==='symbol');
+  const extrude={id:'fr-buildings-3d',type:'fill-extrusion',source:vector[0],'source-layer':'building',minzoom:13.5,
+   paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],8],0,'#161a21',40,'#1e2430',120,'#2a3242'],
+    'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.92}};
+  style.layers.splice(idx<0?style.layers.length:idx,0,extrude);
+ }
+ return style;
+}
+
+function vehiclesFrom(data){
+ const out=[];if(!data)return out;
+ const byId=Object.fromEntries(data.routes.map(r=>[r.id,r]));
+ const school=Object.fromEntries((data.schools||[]).map(s=>[s.id,s]));
+ let n=0;const load=k=>[31,24,38,19,44,27,35,22,41,29,33,26,40,18,36,30,25,39,21,34][k%20];
+ const windows=['06:30–07:20','06:45–07:35','13:10–14:00','14:30–15:20','15:00–15:45'];
+ for(const r of data.routes){
+  if(r.kind!=='feeder'&&!(r.kind==='school-run'&&r.id.endsWith('S1')))continue;
+  const sc=r.school;n++;
+  out.push({id:`${sc}-${r.id.endsWith('S1')?'01':r.id.slice(-2).replace('F','0')}`,type:'bus',school:sc,route:r,label:r.name,zone:(school[sc]?.districts||[]).join(' · '),
+   seats:52,load:load(n),next:windows[n%windows.length],offset:(n*37)%Player.duration(r),fixAge:n===7?71:(n*3)%30+4,demoPin:!!school[sc]?.approximate});
+ }
+ if(byId['RESP-B07'])out.push({id:'B07',type:'bus',school:'GEN',route:byId['RESP-B07'],label:'Replacement bus responding to breakdown',zone:'Al Ain · response district',seats:52,load:0,next:'Held for incident FR-001',offset:0,fixAge:6});
+ if(byId['RESP-V02'])out.push({id:'V02',type:'van',school:null,route:byId['RESP-V02'],label:'Backup van',zone:'Al Ain · city shuttle',seats:14,load:0,next:'On standby',offset:40,fixAge:11});
+ if(byId['RESP-R01'])out.push({id:'R01',type:'flatbed',school:null,route:byId['RESP-R01'],label:'Recovery flatbed to breakdown',zone:'Workshop · Al Ain',seats:2,load:0,next:'Recovery job FR-001',offset:15,fixAge:9});
+ if(byId['REGULAR'])out.push({id:'B18',type:'bus',school:'AD',route:byId['REGULAR'],label:'Business park service',zone:'Al Ain',seats:52,load:22,next:'14:30–15:20',offset:60,fixAge:72});
+ if(data.incident)out.push({id:'B12',type:'bus',school:'AJ',route:null,at:data.incident,heading:.4,label:'BREAKDOWN · incident FR-001',zone:'Al Ain',seats:52,load:28,next:'Suspended · incident',fixAge:5,incident:true});
+ DEMO_ZONES.forEach((z,zi)=>{for(let k=0;k<z.vehicles;k++){const a=k*.9+zi;out.push({id:`${z.id}-${k+1}`,type:'bus',school:'GEN',route:null,at:[z.pin[0]+Math.sin(a)*.00045,z.pin[1]+Math.cos(a)*.0006+k*.0002],heading:a,label:'Parked demo vehicle',zone:z.label,seats:52,load:0,next:'Not scheduled (demo)',fixAge:8,demoPin:true,parked:true});}});
+ return out;
+}
+
+async function commandMap(THREE){
+ const status=$('mapStatus');
+ if(!localMap){try{localMap=await (await fetch(abs('al_ain_map.json'))).json();}catch(e){}}
+ if(!routeData){try{routeData=await (await fetch(abs('data/uae_routes.json'))).json();}catch(e){}}
+ const ml=await loadMapLibre();
+ const legend=$('legend');
+ legend.innerHTML=Object.entries(LIVERIES).map(([k,l])=>`<span><i class="swatch" style="background:linear-gradient(135deg,${l.body} 55%,${l.accent} 56%)"></i>${k==='GEN'?'Generic / demo zone':l.name}</span>`).join('')+
+  '<span><i class="swatch" style="background:#14B8A6"></i>Backup van</span><span><i class="swatch" style="background:#2f6fd6"></i>Recovery flatbed</span>';
+ const vehicles=vehiclesFrom(routeData);
+ if(!ml||!THREE||!webglOK()){fallback2D(vehicles,!ml?'MapLibre could not load':'WebGL unavailable');return;}
+ const [styleRes,demRes]=await Promise.all([probe('https://tiles.openfreemap.org/styles/dark'),probe('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png')]);
+ let style,mode;
+ if(styleRes){try{style=onlineStyle(await styleRes.json());mode='online';}catch(e){}}
+ if(!style){style=offlineStyle(!!demRes);mode=demRes?'offline-terrain':'offline';}
+ const r0=REGIONS[1];
+ const map=new ml.Map({container:'map',style,center:r0.center,zoom:r0.zoom,pitch:r0.pitch,bearing:r0.bearing,maxPitch:80,antialias:true,attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors · FleetRelay simulation'}});
+ window.__fleetMap=map;
+ map.addControl(new ml.NavigationControl({visualizePitch:true}),'bottom-right');
+ status.innerHTML=mode==='online'?'<b>Online</b> · OpenFreeMap vector tiles, 3D buildings, AWS terrain':mode==='offline-terrain'?'<b>Offline fallback</b> · bundled Al Ain road extract (no buildings) + AWS terrain':'<b>Offline fallback</b> · bundled Al Ain road extract, no buildings or terrain';
+ status.dataset.mode=mode;
+ let failed=false;map.on('error',e=>{if(!failed&&mode==='online'&&/tile|style|source/i.test(String(e?.error?.message||''))){/* keep going: partial tile failures are tolerated */}});
+ // labels + demo pins (HTML markers work with or without glyphs)
+ for(const [name,[lat,lng]] of CITIES){const el=document.createElement('div');el.className='citylabel';el.textContent=name;new ml.Marker({element:el}).setLngLat([lng,lat]).addTo(map);}
+ const pins=[...DEMO_ZONES.map(z=>({label:z.label,pin:z.pin})),...(routeData?.schools||[]).filter(s=>s.approximate).map(s=>({label:s.name+' gate',pin:s.gate}))];
+ for(const p of pins){const el=document.createElement('div');el.className='pinlabel';el.innerHTML=`${p.label}<em>DEMO PIN — VERIFY BEFORE PILOT</em>`;new ml.Marker({element:el,anchor:'bottom'}).setLngLat([p.pin[1],p.pin[0]]).addTo(map);}
+ // controls
+ const regions=$('regions');regions.innerHTML=REGIONS.map((r,i)=>`<button data-region="${r.id}" class="${i===1?'on':''}">${r.label}</button>`).join('');
+ regions.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=REGIONS.find(x=>x.id===b.dataset.region);follow=null;hideCard();
+  regions.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));map.flyTo({center:r.center,zoom:r.zoom,pitch:r.pitch,bearing:r.bearing,duration:reduced?0:2600,essential:true});});
+ $('pitch').oninput=e=>map.easeTo({pitch:+e.target.value,duration:200});
+ $('bearing').oninput=e=>map.easeTo({bearing:+e.target.value,duration:200});
+ map.on('pitchend',()=>$('pitch').value=Math.round(map.getPitch()));map.on('rotateend',()=>$('bearing').value=Math.round(map.getBearing()));
+ let speed=4;$('speeds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;speed=+b.dataset.speed;$('speeds').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});
+
+ // ---- three custom layer ----
+ const origin=ml.MercatorCoordinate.fromLngLat([55.72,24.2],0);
+ const scale=origin.meterInMercatorCoordinateUnits();
+ const meshes=new Map();let simTime=0,last=performance.now(),hover=null,follow=null;
+ const toLocal=(lng,lat,alt=0)=>{const m=ml.MercatorCoordinate.fromLngLat([lng,lat],alt);return [(m.x-origin.x)/scale,-(m.y-origin.y)/scale,(m.z-origin.z)/scale];};
+ const layer={id:'fleet-3d',type:'custom',renderingMode:'3d',
+  onAdd(mapRef,gl){
+   this.camera=new THREE.Camera();this.scene=new THREE.Scene();
+   this.scene.add(new THREE.HemisphereLight(0xdfe8ff,0x20242c,1.6));
+   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(80,-60,140);this.scene.add(sun);
+   this.renderer=new THREE.WebGLRenderer({canvas:mapRef.getCanvas(),context:gl,antialias:true});this.renderer.autoClear=false;
+   const env=envMap(THREE,this.renderer);this.scene.environment=env;
+   for(const v of vehicles){
+    const inner=v.type==='van'?makeVan(THREE):v.type==='flatbed'?makeFlatbed(THREE):makeBus(THREE,LIVERIES[v.school]||LIVERIES.GEN,{detail:0});
+    inner.rotation.x=Math.PI/2; // y-up model -> z-up world
+    const holder=new THREE.Group();holder.add(inner);
+    // halo ring for hover/selection
+    const ring=new THREE.Mesh(new THREE.RingGeometry(7.5,8.6,48),new THREE.MeshBasicMaterial({color:0xF59E0B,transparent:true,opacity:0,depthWrite:false}));ring.position.z=.15;holder.add(ring);
+    if(v.incident){const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,40,12,1,true),new THREE.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:.35,depthWrite:false}));beacon.rotation.x=Math.PI/2;beacon.position.z=20;holder.add(beacon);holder.userData.beacon=beacon;}
+    holder.userData.inner=inner;holder.userData.ring=ring;this.scene.add(holder);meshes.set(v.id,holder);
+   }
+  },
+  render(gl,matrix){
+   const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;simTime+=dt*speed;
+   const zoom=map.getZoom(),boost=Math.max(1,Math.min(4000,265000/Math.pow(2,zoom))); // ~22 px glyph when zoomed out, true scale up close
+   for(const v of vehicles){
+    const h=meshes.get(v.id);let lat,lng,heading,spd=0;
+    if(v.route){const s=Player.sample(v.route,(simTime+v.offset)%Player.duration(v.route));lat=s.lat;lng=s.lng;heading=s.heading;spd=s.speed;}
+    else{[lat,lng]=v.at;heading=v.heading||0;}
+    v.now={lat,lng,heading,speed:spd};
+    const elev=map.terrain?(map.queryTerrainElevation([lng,lat])||0):0;
+    const [x,y,z]=toLocal(lng,lat,0);
+    h.position.set(x,y,z+elev);h.rotation.z=heading;h.scale.setScalar(boost);
+    const inner=h.userData.inner;for(const w of inner.userData.wheels||[])w.rotation.z-=spd*dt*speed/.52;
+    const sel=v.id===hover||v.id===follow;h.userData.ring.material.opacity=sel?.85:0;
+    if(h.userData.beacon)h.userData.beacon.material.opacity=.2+.2*Math.sin(now/220);
+    if(inner.userData.ambMat)inner.userData.ambMat.emissiveIntensity=v.incident&&Math.sin(now/180)>0?3:0;
+   }
+   const m=new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().makeTranslation(origin.x,origin.y,origin.z)).multiply(new THREE.Matrix4().makeScale(scale,-scale,scale));
+   this.camera.projectionMatrix=m;this.renderer.resetState();this.renderer.render(this.scene,this.camera);
+   if(follow){const v=vehicles.find(x=>x.id===follow);if(v?.now&&!map.isMoving())map.jumpTo({center:[v.now.lng,v.now.lat]});if(v)fillCard(v);}
+   else if(hover){const v=vehicles.find(x=>x.id===hover);if(v)fillCard(v);}
+   map.triggerRepaint();
+  }};
+ map.on('load',()=>{map.addLayer(layer);window.__fleetReady=true;});
+ // picking: screen-space nearest vehicle
+ const card=$('vcard');
+ function pick(point){let best=null,bd=34;for(const v of vehicles){if(!v.now)continue;const p=map.project([v.now.lng,v.now.lat]);const d=Math.hypot(p.x-point.x,p.y-point.y);if(d<bd){bd=d;best=v;}}return best;}
+ function fillCard(v){
+  const l=LIVERIES[v.school]||null,stale=v.fixAge>45,kind=v.type==='van'?'Backup van':v.type==='flatbed'?'Recovery flatbed':`${v.seats}-seater heavy-duty school bus`;
+  const school=v.type!=='bus'?'Fleet support':v.school&&v.school!=='GEN'?l.name:v.parked?'Demo zone (unassigned)':'Unassigned';
+  card.innerHTML=`<button class="close" aria-label="Close" data-close>×</button><span class="mode-badge sim">SIMULATED</span>
+  <h3>${v.id}</h3><div style="font-size:12px;color:var(--muted)">${kind} · generic model, no manufacturer badge</div>
+  <div class="row"><span>School / zone</span><b>${school}${v.zone?' · '+v.zone:''}</b></div>
+  ${v.type==='bus'?`<div class="row"><span>Seat capacity</span><b>${v.seats} seats</b></div><div><div class="row" style="border:0"><span>Passenger load (aggregated)</span><b>${v.load} / ${v.seats}</b></div><div class="livebar"><i style="width:${Math.round(v.load/v.seats*100)}%"></i></div></div>`:''}
+  <div class="row"><span>Assignment</span><b>${v.label}</b></div>
+  <div class="row"><span>Next run window</span><b>${v.next}</b></div>
+  <div class="row"><span>Modelled speed</span><b>${v.now?Math.round(v.now.speed*3.6):0} km/h</b></div>
+  <div class="row"><span>GPS fix age</span><b>${stale?`<span class="chip stale">STALE (&gt;45s) · ${v.fixAge}s</span>`:`<span class="chip fresh">FRESH · ${v.fixAge}s</span>`}</b></div>
+  ${v.demoPin?'<div class="row"><span>Location</span><b style="color:#fbbf24">DEMO PIN — VERIFY BEFORE PILOT</b></div>':''}
+  <div style="font-size:10px;color:var(--muted);margin-top:8px">Status: SIMULATION. No live telemetry, no real passengers.</div>`;
+  card.classList.add('show');card.dataset.vehicle=v.id;
+ }
+ function hideCard(){card.classList.remove('show');hover=null;}
+ card.addEventListener('click',e=>{if(e.target.closest('[data-close]')){follow=null;hideCard();}});
+ map.on('mousemove',e=>{if(follow)return;const v=pick(e.point);map.getCanvas().style.cursor=v?'pointer':'';
+  if(v&&v.id!==hover){hover=v.id;fillCard(v);if(!map.isMoving()&&map.getZoom()>12.5)map.easeTo({pitch:Math.max(map.getPitch(),62),duration:600});}
+  else if(!v&&hover){hover=null;card.classList.remove('show');}});
+ map.on('click',e=>{const v=pick(e.point);if(!v){if(follow){follow=null;hideCard();}return;}
+  follow=v.id;hover=v.id;fillCard(v);
+  const bearing=v.now?(90-v.now.heading*180/Math.PI):map.getBearing();
+  map.flyTo({center:[v.now.lng,v.now.lat],zoom:19.6,pitch:70,bearing:bearing-20,duration:reduced?0:1800,essential:true});});
+ map.on('dragstart',()=>{follow=null;});
+ window.__fleetPick=id=>{const v=vehicles.find(x=>x.id===id);if(!v||!v.now)return null;const p=map.project([v.now.lng,v.now.lat]);return {x:p.x,y:p.y};};
+}
+function webglOK(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'));}catch(e){return false;}}
+function fallback2D(vehicles,reason){
+ const c=$('map2d'),status=$('mapStatus');c.style.display='block';status.innerHTML=`<b>2D fallback</b> · ${reason}. Bundled Al Ain roads; simulated vehicles.`;status.dataset.mode='2d';
+ const g=c.getContext('2d');const b=localMap?.bounds||[[24.14,55.6],[24.33,55.85]];let t=0;
+ function draw(){
+  const w=c.width=c.clientWidth*devicePixelRatio,h=c.height=c.clientHeight*devicePixelRatio;
+  const sx=w/(b[1][1]-b[0][1]),sy=h/(b[1][0]-b[0][0]),s=Math.min(sx,sy);const P=([lat,lng])=>[(lng-b[0][1])*s,(b[1][0]-lat)*s];
+  g.fillStyle='#0a0c10';g.fillRect(0,0,w,h);
+  for(const [kind,lines] of Object.entries(localMap?.roads||{})){g.strokeStyle=kind==='local'?'#1c1f25':'#3a3224';g.lineWidth=(kind==='local'?.6:1.6)*devicePixelRatio;g.beginPath();for(const l of lines){l.forEach((p,i)=>{const [x,y]=P(p);i?g.lineTo(x,y):g.moveTo(x,y);});}g.stroke();}
+  t+=1/60*4;
+  for(const v of vehicles){let lat,lng;if(v.route){const s=Player.sample(v.route,(t+v.offset)%Player.duration(v.route));lat=s.lat;lng=s.lng;}else if(v.at){[lat,lng]=v.at;}else continue;const [x,y]=P([lat,lng]);g.fillStyle=(LIVERIES[v.school]||{body:v.type==='van'?'#14B8A6':'#2f6fd6'}).body;g.beginPath();g.arc(x,y,4*devicePixelRatio,0,7);g.fill();}
+  requestAnimationFrame(draw);
+ }
+ draw();
+}
+
+/* zoom-parallax reveal for every section block */
+function zoomParallax(){
+ const els=[...document.querySelectorAll('.zp')];
+ function update(){const vh=innerHeight;for(const el of els){const r=el.getBoundingClientRect();const c=(r.top+r.height*.3)/vh;const k=Math.max(0,Math.min(1,(1.05-c)/.55));
+  const s=reduced?1:.86+.14*k,ty=reduced?0:(1-k)*60;el.style.transform=`translate3d(0,${ty.toFixed(1)}px,0) scale(${s.toFixed(3)})`;el.style.opacity=(reduced?1:.15+.85*k).toFixed(3);}}
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);update();
+}
+
+(async()=>{
+ zoomParallax();
+ const THREE=await loadThree();
+ if(THREE&&webglOK()){try{await hero(THREE);}catch(e){console.warn('hero',e);}}
+ else document.querySelector('#hero .stick').insertAdjacentHTML('beforeend','<p style="position:absolute;left:6vw;bottom:90px;color:#9aa3b2">3D view unavailable on this device. The story text continues as you scroll.</p>');
+ // build the map when it approaches the viewport (saves GPU during the hero)
+ const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();commandMap(THREE).catch(e=>{console.warn('map',e);fallback2D(vehiclesFrom(routeData),'Map engine error');});}},{rootMargin:'600px'});
+ io.observe($('mapwrap'));
+})();
+})();
+</script>
+</body></html>

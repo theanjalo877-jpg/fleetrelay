@@ -7,14 +7,20 @@ const problem = (message,status) => json({error:message},status);
 const hash = async value => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))), b=>b.toString(16).padStart(2,'0')).join('');
 const random = () => Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
 const sessionCookie = value => `__Host-fleet_driver=${value}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${value?86400:0}`;
-const fields = 'id,school,route,vehicle,driver,active,lat,lng,accuracy,updated_at,phone,report_due,reported_at,speed,speed_limit,camera_url';
+const fields = 'id,school,route,vehicle,driver,active,lat,lng,accuracy,updated_at,phone,report_due,reported_at,speed,speed_limit,camera_url,checkin_at,checkin_note';
 const tokenPattern = /^[a-f0-9]{48}$/;
 const clientHTML = '<!--FLEET_LIVE_HTML-->';
 const demoHTML = '<!--FLEET_DEMO_HTML-->';
 const mapJSON = '<!--FLEET_MAP_JSON-->';
+const command3dHTML = '<!--FLEET_3D_HTML-->';
+const vendor = {
+  '/static/vendor/maplibre/maplibre-gl.js':['<!--VENDOR_MAPLIBRE_JS-->','text/javascript; charset=utf-8'],
+  '/static/vendor/maplibre/maplibre-gl.css':['<!--VENDOR_MAPLIBRE_CSS-->','text/css; charset=utf-8'],
+  '/static/vendor/three/three.module.min.js':['<!--VENDOR_THREE_JS-->','text/javascript; charset=utf-8'],
+};
 function asset(value,type) {
   return new Response(value, {headers:{'content-type':type,'x-content-type-options':'nosniff',
-    'cache-control':type.includes('json')?'public, max-age=86400':'no-store',
+    'cache-control':/json|javascript|css/.test(type)?'public, max-age=86400':'no-store',
     'referrer-policy':'strict-origin-when-cross-origin'}});
 }
 async function bodyOf(request){
@@ -106,6 +112,14 @@ async function api(request,env,path){
         await hash(token),now+hour*2,typeof body.id==='string'?body.id:'').run();
       return result.meta.changes?json({link:'/driver#'+token}):problem('Run not found.',404);
     }
+    if(path==='/api/manage/checkin'&&write){
+      // Manual check-in after a phone call: records that the driver confirmed status.
+      // It never moves the stored GPS position and is never shown as a live fix.
+      const note=typeof body.note==='string'?body.note.trim():'';
+      if(!note||note.length>140)return problem('Describe what the driver confirmed (up to 140 characters).',400);
+      const result=await query('UPDATE fleet_runs SET checkin_at=?,checkin_note=? WHERE id=?',now,note,typeof body.id==='string'?body.id:'').run();
+      return result.meta.changes?json({ok:true}):problem('Run not found.',404);
+    }
     if(path==='/api/manage/remove'&&write){
       await query('DELETE FROM fleet_runs WHERE id=?',typeof body.id==='string'?body.id:'').run();
       return json({ok:true});
@@ -158,5 +172,7 @@ export default {async fetch(request,env){
   if(path==='/live'||path==='/driver')return asset(clientHTML,'text/html; charset=utf-8');
   if(path==='/al_ain_map.json')return asset(mapJSON,'application/json; charset=utf-8');
   if(path==='/'||path==='/demo')return asset(demoHTML,'text/html; charset=utf-8');
+  if(path==='/3d')return asset(command3dHTML,'text/html; charset=utf-8');
+  if(vendor[path])return asset(vendor[path][0],vendor[path][1]);
   return new Response('Page not found',{status:404});
 }};
