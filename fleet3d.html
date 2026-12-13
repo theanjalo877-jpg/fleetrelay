@@ -92,6 +92,11 @@ section.block{position:relative;padding:120px 6vw;max-width:1320px;margin:0 auto
 .status b{color:var(--teal)}
 .legend{position:absolute;right:14px;bottom:44px;z-index:5;padding:10px 12px;font-size:11px;display:grid;gap:4px;max-width:260px}
 .legend span{display:flex;align-items:center;gap:7px}
+.basemap-toggle{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:2px;padding:3px;border-radius:999px}
+.basemap-toggle[hidden]{display:none}
+.basemap-toggle button{border:0;border-radius:999px;background:transparent;color:#cbd5e1;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.02em;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.basemap-toggle button[aria-pressed="true"]{background:var(--amber);color:var(--obsidian)}
+.basemap-toggle button:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 #vcard{position:absolute;right:14px;top:14px;z-index:6;width:min(330px,calc(100% - 28px));padding:16px 18px;opacity:0;transform:translateY(-8px) scale(.98);transition:opacity .25s,transform .25s;pointer-events:none}
 #vcard.show{opacity:1;transform:none;pointer-events:auto}
 #vcard h3{font-size:20px;margin:4px 0}#vcard .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;padding:6px 0;border-bottom:1px solid #ffffff10}#vcard .row span{color:var(--muted)}
@@ -118,6 +123,7 @@ section.block{position:relative;padding:120px 6vw;max-width:1320px;margin:0 auto
 footer{padding:50px 6vw 70px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);max-width:1320px;margin:0 auto}
 @media(max-width:900px){.liveries{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;bottom:18px;scrollbar-width:none}.liveries .long,.liveries>span{display:none}.liveries .short{display:inline}
  .status{max-width:calc(100% - 28px);bottom:auto;top:14px;left:64px;max-width:calc(100% - 78px);font-size:10px}
+ .basemap-toggle{top:auto;bottom:14px;left:14px;transform:none}.basemap-toggle button{padding:7px 11px;font-size:11px}
  .grid3,.grid2{grid-template-columns:1fr}.beat{left:5vw;right:5vw;max-width:none}.beat.right{text-align:left}.legend{display:none}#vcard{top:auto;bottom:60px}.ctrl input[type=range]{width:70px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style></head>
@@ -154,6 +160,7 @@ footer{padding:50px 6vw 70px;color:var(--muted);font-size:12px;border-top:1px so
   <div id="vcard" class="glass" role="dialog" aria-live="polite" aria-label="Vehicle details"></div>
   <div class="status glass" id="mapStatus">Loading map engine…</div>
   <div class="legend glass" id="legend"></div>
+  <div class="basemap-toggle glass" id="basemap" role="group" aria-label="Base map" hidden><button type="button" data-basemap="dark" aria-pressed="true">Dark Vector</button><button type="button" data-basemap="satellite" aria-pressed="false">Real Satellite</button></div>
  </div>
 </section>
 
@@ -800,6 +807,24 @@ async function hero(THREE){
 /* ================================================================
    COMMAND MAP — MapLibre GL with a Three.js custom vehicle layer
    ================================================================ */
+// Real Satellite: Esri World Imagery, free with attribution; hidden until the basemap pill asks for it.
+const SATELLITE_CREDIT='Imagery © Esri — Esri, Maxar, Earthstar Geographics and the GIS User Community';
+function withSatellite(style){
+ style.sources.satellite={type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:SATELLITE_CREDIT};
+ style.layers.splice(1,0,{id:'fr-satellite',type:'raster',source:'satellite',layout:{visibility:'none'},paint:{'raster-fade-duration':250}});
+ return style;
+}
+function setBasemap(map,kind){
+ const sat=kind==='satellite';
+ for(const l of map.getStyle().layers){
+  if(l.type==='custom'||l.type==='symbol')continue;
+  if(l.id==='fr-satellite'){map.setLayoutProperty(l.id,'visibility',sat?'visible':'none');continue;}
+  map.setLayoutProperty(l.id,'visibility',sat?'none':'visible');
+ }
+ for(const b of document.querySelectorAll('#basemap [data-basemap]'))b.setAttribute('aria-pressed',String(b.dataset.basemap===kind));
+ $('mapwrap').dataset.basemap=kind;
+ try{localStorage.setItem('fleetrelay-basemap',kind);}catch(e){}
+}
 function offlineStyle(withTerrain){
  const roads={type:'FeatureCollection',features:[]},areas={type:'FeatureCollection',features:[]};
  if(localMap){
@@ -819,7 +844,7 @@ function offlineStyle(withTerrain){
   style.layers.splice(1,0,{id:'hillshade',type:'hillshade',source:'hill',paint:{'hillshade-shadow-color':'#000000','hillshade-highlight-color':'#2a2f38','hillshade-accent-color':'#14B8A6','hillshade-exaggeration':.35}});
   style.terrain={source:'dem',exaggeration:1.25};
  }
- return style;
+ return withSatellite(style);
 }
 function onlineStyle(base){
  const style=JSON.parse(JSON.stringify(base));
@@ -834,7 +859,7 @@ function onlineStyle(base){
     'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.92}};
   style.layers.splice(idx<0?style.layers.length:idx,0,extrude);
  }
- return style;
+ return withSatellite(style);
 }
 
 function vehiclesFrom(data){
@@ -896,9 +921,13 @@ async function commandMap(THREE){
  status.textContent='Preparing road-snapped routes…';
  await buildPaths(vehicles);
  if(!ml||!THREE||!webglOK()){fallback2D(vehicles,!ml?'MapLibre could not load':'WebGL unavailable');return;}
- const [styleRes,demRes]=await Promise.all([probe('https://tiles.openfreemap.org/styles/dark'),probe('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png')]);
- let style,mode;
- if(styleRes){try{style=onlineStyle(await styleRes.json());mode='online';}catch(e){}}
+ // OpenFreeMap dark first, CARTO Dark Matter as the second free vector style, then the bundled extract.
+ const [styleRes,cartoRes,demRes]=await Promise.all([probe('https://tiles.openfreemap.org/styles/dark'),probe('https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'),probe('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png')]);
+ let style,mode,vendor='OpenFreeMap';
+ for(const [res,name] of [[styleRes,'OpenFreeMap'],[cartoRes,'CARTO Dark Matter']]){
+  if(style||!res)continue;
+  try{style=onlineStyle(await res.json());mode='online';vendor=name;}catch(e){}
+ }
  if(!style){style=offlineStyle(!!demRes);mode=demRes?'offline-terrain':'offline';}
  const r0=REGIONS.find(r=>r.id===UI.region)||REGIONS[1];
  const dpr=devicePixelRatio||1;
@@ -906,7 +935,7 @@ async function commandMap(THREE){
   attributionControl:{compact:true,customAttribution:'© OpenStreetMap contributors · FleetRelay simulation'}});
  window.__fleetMap=map;UI.map=map;
  map.addControl(new ml.NavigationControl({visualizePitch:true}),'top-left');
- status.innerHTML=mode==='online'?'<b>Online</b> · OpenFreeMap vector tiles, extruded buildings, AWS terrain':mode==='offline-terrain'?'<b>Offline fallback</b> · bundled Al Ain road extract (no buildings) + AWS terrain':'<b>Offline fallback</b> · bundled Al Ain road extract, no buildings or terrain';
+ status.innerHTML=mode==='online'?'<b>Online</b> · '+vendor+' vector tiles, extruded buildings, AWS terrain':mode==='offline-terrain'?'<b>Offline fallback</b> · bundled Al Ain road extract (no buildings) + AWS terrain':'<b>Offline fallback</b> · bundled Al Ain road extract, no buildings or terrain';
  status.dataset.mode=mode;
  // labels + demo pins (HTML markers work with or without glyphs)
  for(const [name,[lat,lng]] of CITIES){const el=document.createElement('div');el.className='citylabel';el.textContent=name;new ml.Marker({element:el}).setLngLat([lng,lat]).addTo(map);}
@@ -992,7 +1021,15 @@ async function commandMap(THREE){
    else if(hover){const v=vehicles.find(x=>x.id===hover);if(v)fillCard(v);}
    if(mapVisible&&!document.hidden)map.triggerRepaint();
   }};
- map.on('load',()=>{map.addLayer(layer);window.__fleetReady=true;});
+ map.on('load',()=>{
+  map.addLayer(layer);window.__fleetReady=true;
+  const pill=$('basemap');pill.hidden=false;
+  // Narrow screens: credits stay one tap away behind (i), clear of the basemap pill.
+  if(innerWidth<=760)$('map').querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
+  for(const b of pill.querySelectorAll('[data-basemap]'))b.onclick=()=>setBasemap(map,b.dataset.basemap);
+  let saved='dark';try{saved=localStorage.getItem('fleetrelay-basemap')||'dark';}catch(e){}
+  if(saved==='satellite')setBasemap(map,'satellite');
+ });
  // picking: screen-space nearest vehicle
  const card=$('vcard');
  function pick(point){let best=null,bd=34;for(const v of vehicles){if(!v.now||(v.incident&&meshes.get(v.id)&&!meshes.get(v.id).visible))continue;const p=map.project([v.now.lng,v.now.lat]);const d=Math.hypot(p.x-point.x,p.y-point.y);if(d<bd){bd=d;best=v;}}return best;}

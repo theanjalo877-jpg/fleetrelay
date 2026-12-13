@@ -105,3 +105,20 @@ def test_worker_build_serves_vendored_assets(tmp_path):
     assert "<!--FLEET_" not in worker and "<!--VENDOR_" not in worker
     assert "/static/vendor/three/three.module.min.js" in worker
     assert subprocess.run(["node", "--check", str(out)]).returncode == 0
+
+
+def test_basemaps_are_free_keyless_and_credited():
+    satellite = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    for name in ["fleetrelay.html", "fleet3d.html"]:
+        html = read(name)
+        # dark vector chain: OpenFreeMap, CARTO Dark Matter, then the bundled Al Ain extract
+        assert "https://tiles.openfreemap.org/styles/dark" in html, name
+        assert "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" in html, name
+        assert satellite in html, name
+        assert re.search(r"Imagery © (<a [^>]*>)?Esri", html), name
+        assert 'data-basemap="dark"' in html and 'data-basemap="satellite"' in html, name
+        assert ">Dark Vector<" in html and ">Real Satellite<" in html, name
+        assert not re.search(r"(api[_-]?key|access_token)=", html, re.I), name
+    desk = read("fleetrelay.html")
+    assert "/* MAPKIT_START */" in desk and "fill-extrusion" in desk
+    assert "#07080A" in desk and "#1E293B" in desk
