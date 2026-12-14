@@ -1,3 +1,7 @@
+import secrets
+from pathlib import Path
+from streamlit.components.v1 import declare_component
+from dispatch_store import dispatch, init_db
 import streamlit as st
 
 from fleetassets import page
@@ -11,7 +15,7 @@ st.html('''<style>
 [data-testid="stVerticalBlock"]{gap:0!important}
 [data-testid="stHeader"]{display:none!important}
 .st-key-fr_nav{position:fixed!important;left:-10000px!important;top:0;width:1px!important;height:1px!important;overflow:hidden}
-iframe[title^="FleetRelay"]{display:block;width:100%!important;height:100dvh!important;min-height:640px;border:0!important}
+iframe[title$="dispatch_desk"],iframe[title^="FleetRelay"]{display:block;width:100%!important;height:100dvh!important;min-height:640px;border:0!important}
 [data-testid="stElementContainer"]:has(iframe){height:100dvh!important;min-height:640px}
 </style>''')
 
@@ -28,7 +32,31 @@ def built(name: str) -> str:
     return page(name)
 
 
+engine = st.cache_resource(show_spinner=False)(init_db)()
+bridge = Path(__file__).parent / "bridge"
+desk = declare_component("dispatch_desk", path=str(bridge))
+
+
+def respond():
+    message = st.session_state["dispatch"]
+    if message.get("init"):
+        st.session_state.pop("dispatch_reply", None)
+        return
+    result = dispatch(engine, message["payload"])
+    st.session_state["dispatch_reply"] = dict(id=message["id"], **result)
+
+
 html = built(VIEWS[choice])
-if drill and choice == "Dispatch Desk":
-    html = html.replace("<body", '<body data-drill="1"', 1)
-st.iframe(html, height=1000, alt=f"FleetRelay {choice}")
+if choice == "Dispatch Desk":
+    session_key = st.session_state.setdefault("private_desk", secrets.token_hex(32))
+    client = (bridge / "client.js").read_text(encoding="utf-8")
+    html = html.replace("<head>", f"<head><script>window.dispatchStore='{session_key}';{client}</script>", 1)
+    if drill:
+        html = html.replace("<body", '<body data-drill="1"', 1)
+    label = "Local Fallback"
+    if engine is not None and engine.dialect.name == "postgresql":
+        label = "Supabase PostgreSQL" if ".supabase." in (engine.url.host or "") else "PostgreSQL"
+    html = html.replace("Real streets · Simulated fleet", "DB: " + label, 1)
+    desk(key="dispatch", page=None if st.session_state.get("dispatch_reply") else html, reply=st.session_state.get("dispatch_reply"), on_change=respond)
+else:
+    st.iframe(html, height=1000, alt=f"FleetRelay {choice}")

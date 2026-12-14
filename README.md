@@ -114,7 +114,7 @@ are credited on the map.
 - The selection checks 28-passenger capacity, driver availability, an illustrative 35-minute response-service allowance against the next assignment, and GPS freshness (45 s, or a recorded manual check-in). Road distances and GPS ages are demo values.
 - Driver accounts are simulated views on one device, not authenticated logins. No push messages or SMS are sent.
 - Travel is accelerated to 28/38 seconds; displayed arrival estimates are scenario values, not calculated traffic predictions.
-- Refresh clears all state. PDF reports are generated locally and only downloaded on request. They include a plain-English summary, outstanding actions, selection rationale and a chronological timeline. Embedded subset fonts are derived from Liberation Sans under the SIL Open Font License; attribution and licence text are included in the HTML source.
+- The Streamlit desk resumes from a private browser key. Standalone drills reset on refresh. PDF reports are generated locally and only downloaded on request. They include a plain-English summary, outstanding actions, selection rationale and a chronological timeline. Embedded subset fonts are derived from Liberation Sans under the SIL Open Font License; attribution and licence text are included in the HTML source.
 - No emergency dispatch, signal control, real-time tracking or operational safety guarantee is provided.
 - Reduced-motion preferences pause the simulation initially; Resume motion starts it.
 
@@ -171,7 +171,7 @@ fleet for a single bus that can safely take all 28 passengers. The demo
 does not split a student group automatically. Completed response routes are
 cleared and boarding totals update after the confirmed handover.
 
-Use **Fleet → Add a bus or recovery unit** to add session-only vehicles at
+Use **Fleet → Add a bus or recovery unit** to add demo vehicles at
 mapped staging locations. Recovery units can be selected when requesting
 recovery. The map's search control covers the bundled Al Ain extent, with
 street, landmark and named business labels from OpenStreetMap/OpenFreeMap
@@ -217,3 +217,9 @@ Use **Open parking and returns** on the opening screen, or
 This is a simulation shortcut. You can still run the full morning sequence.
 In Live Desk, **New run & alerts** takes you directly to the real assignment
 form after private management setup.
+
+### Streamlit dispatch storage
+
+Set `DATABASE_URL` in Streamlit Secrets or the environment. Python creates `fr_fleet_units` (22 initial units), `fr_dispatch_events` (versioned dispatch and school drill snapshots) and `fr_handover_logs` (aggregate custody events). The same browser resumes the last saved checkpoint via a private random key. Clearing browser storage loses access. If storage is blocked, the key lasts only for the Streamlit session. The simulator is for fictional data only. It does not authenticate drivers or provide a certified custody record.
+
+Without PostgreSQL, startup uses local `fleet.db` or memory. Local changes are temporary on Cloud and are not synchronised to PostgreSQL. Restart after restoring connectivity. The standalone HTML and separate Worker pilot are independent.

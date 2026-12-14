@@ -1,0 +1,208 @@
+[
+  {
+    "id": "B12",
+    "driver": "Adeel",
+    "seats": 35,
+    "passengers": 28,
+    "route": "Staff shuttle · staged for breakdown drill",
+    "type": "bus"
+  },
+  {
+    "id": "B07",
+    "driver": "Ravi",
+    "seats": 35,
+    "passengers": 0,
+    "route": "Available · West depot",
+    "type": "bus"
+  },
+  {
+    "id": "B09",
+    "driver": "Noor",
+    "seats": 32,
+    "passengers": 0,
+    "route": "Available · North depot",
+    "type": "bus"
+  },
+  {
+    "id": "B03",
+    "driver": "Omar",
+    "seats": 35,
+    "passengers": 0,
+    "route": "Next pickup in 12 minutes",
+    "type": "bus"
+  },
+  {
+    "id": "V02",
+    "driver": "Lina",
+    "seats": 14,
+    "passengers": 0,
+    "route": "Available · City shuttle",
+    "type": "van"
+  },
+  {
+    "id": "B18",
+    "driver": "Faisal",
+    "seats": 35,
+    "passengers": 22,
+    "route": "Business park service",
+    "type": "bus"
+  },
+  {
+    "id": "R01",
+    "driver": "Samir",
+    "seats": 2,
+    "passengers": 0,
+    "route": "Recovery standby · Workshop",
+    "type": "tow"
+  },
+  {
+    "id": "AJ-F2",
+    "school": "AJ",
+    "type": "bus",
+    "driver": "Yusuf Karim",
+    "seats": 30,
+    "passengers": 19,
+    "route": "West pickup",
+    "duty": "active"
+  },
+  {
+    "id": "AJ-F3",
+    "school": "AJ",
+    "type": "bus",
+    "driver": "Maya Thomas",
+    "seats": 35,
+    "passengers": 0,
+    "route": "Asharej pickup",
+    "duty": "maintenance"
+  },
+  {
+    "id": "AJ-F4",
+    "school": "AJ",
+    "type": "bus",
+    "driver": "Omar Faisal",
+    "seats": 24,
+    "passengers": 0,
+    "route": "Northwest feeder",
+    "duty": "reserve"
+  },
+  {
+    "id": "OE-F2",
+    "school": "OE",
+    "type": "bus",
+    "driver": "Nina Joseph",
+    "seats": 30,
+    "passengers": 20,
+    "route": "Al Jimi feeder",
+    "duty": "active"
+  },
+  {
+    "id": "OE-F3",
+    "school": "OE",
+    "type": "bus",
+    "driver": "Kareem Nasser",
+    "seats": 35,
+    "passengers": 0,
+    "route": "North pickup",
+    "duty": "maintenance"
+  },
+  {
+    "id": "OE-F4",
+    "school": "OE",
+    "type": "bus",
+    "driver": "Sana Karim",
+    "seats": 24,
+    "passengers": 0,
+    "route": "Al Khibeesi feeder",
+    "duty": "reserve"
+  },
+  {
+    "id": "IS-F2",
+    "school": "IS",
+    "type": "bus",
+    "driver": "Farah George",
+    "seats": 30,
+    "passengers": 21,
+    "route": "East pickup",
+    "duty": "active"
+  },
+  {
+    "id": "IS-F3",
+    "school": "IS",
+    "type": "bus",
+    "driver": "Naveen Thomas",
+    "seats": 35,
+    "passengers": 0,
+    "route": "Al Jahili feeder",
+    "duty": "maintenance"
+  },
+  {
+    "id": "IS-F4",
+    "school": "IS",
+    "type": "bus",
+    "driver": "Amir Rahman",
+    "seats": 24,
+    "passengers": 0,
+    "route": "Al Mu’tarid feeder",
+    "duty": "reserve"
+  },
+  {
+    "id": "AS-F2",
+    "school": "AS",
+    "type": "bus",
+    "driver": "Hassan Malik",
+    "seats": 30,
+    "passengers": 22,
+    "route": "Southeast pickup",
+    "duty": "active"
+  },
+  {
+    "id": "AS-F3",
+    "school": "AS",
+    "type": "bus",
+    "driver": "Sofia Khan",
+    "seats": 35,
+    "passengers": 0,
+    "route": "East feeder",
+    "duty": "maintenance"
+  },
+  {
+    "id": "AS-F4",
+    "school": "AS",
+    "type": "bus",
+    "driver": "Zain Ali",
+    "seats": 24,
+    "passengers": 0,
+    "route": "Southwest feeder",
+    "duty": "reserve"
+  },
+  {
+    "id": "AD-F2",
+    "school": "AD",
+    "type": "bus",
+    "driver": "Lina George",
+    "seats": 30,
+    "passengers": 23,
+    "route": "Al Bateen feeder",
+    "duty": "active"
+  },
+  {
+    "id": "AD-F3",
+    "school": "AD",
+    "type": "bus",
+    "driver": "Arjun Nair",
+    "seats": 35,
+    "passengers": 0,
+    "route": "West approach",
+    "duty": "maintenance"
+  },
+  {
+    "id": "AD-F4",
+    "school": "AD",
+    "type": "bus",
+    "driver": "Nadia Saeed",
+    "seats": 24,
+    "passengers": 0,
+    "route": "North approach",
+    "duty": "reserve"
+  }
+]
