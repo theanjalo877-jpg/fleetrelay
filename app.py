@@ -27,8 +27,15 @@ with st.container(key="fr_nav"):
     choice = st.segmented_control("View", list(VIEWS), default=start, label_visibility="collapsed") or start
 
 
+def front_end_stamp(name: str) -> str:
+    # The cached page must change when its front-end sources do, or a redeploy keeps serving the old HTML.
+    root = Path(__file__).parent
+    files = [root / name, root / "fleetassets.py", *sorted((root / "static").glob("*.*"))]
+    return ",".join(f"{f.name}:{f.stat().st_mtime_ns}:{f.stat().st_size}" for f in files if f.exists())
+
+
 @st.cache_data(show_spinner=False)
-def built(name: str) -> str:
+def built(name: str, stamp: str = "") -> str:
     return page(name)
 
 
@@ -46,7 +53,7 @@ def respond():
     st.session_state["dispatch_reply"] = dict(id=message["id"], **result)
 
 
-html = built(VIEWS[choice])
+html = built(VIEWS[choice], front_end_stamp(VIEWS[choice]))
 if choice == "Dispatch Desk":
     session_key = st.session_state.setdefault("private_desk", secrets.token_hex(32))
     client = (bridge / "client.js").read_text(encoding="utf-8")

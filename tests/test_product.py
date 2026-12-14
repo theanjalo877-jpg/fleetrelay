@@ -143,7 +143,7 @@ def test_dispatch_futuristic_layer_is_front_end_only_and_inlined():
         assert needle in js, needle
     # no storage/session calls from the cosmetic layer
     assert "workspaceCall" not in js and "dispatchStore" not in js
-    assert "3D" not in js  # visible labels stay free of "3D" (see the no-3D label rule)
+    assert 'aria-pressed="false" title="Tilted perspective view">3D</button>' in js  # 2D | 3D pitch toggle (renamed on request)
     html = fleetassets.page("fleetrelay.html")
     assert 'href="static/dispatch_futuristic.css"' not in html and 'src="static/dispatch_futuristic.js"' not in html
     assert html.count('data-asset="futuristic"') == 2

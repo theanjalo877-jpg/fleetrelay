@@ -30,9 +30,9 @@
  }
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-corridor]');if(b)jump(b.dataset.corridor);});
 
- /* ---------- view controls: 2D | Tilt, Fullscreen ---------- */
+ /* ---------- view controls: 2D | 3D (tilted perspective), Fullscreen ---------- */
  const view=el('div',{className:'fx-hud fx-view',role:'group'});view.setAttribute('aria-label','Map view');
- view.innerHTML='<button type="button" data-pitch="flat" aria-pressed="true">2D</button><button type="button" data-pitch="tilt" aria-pressed="false">Tilt</button>'+
+ view.innerHTML='<button type="button" data-pitch="flat" aria-pressed="true">2D</button><button type="button" data-pitch="tilt" aria-pressed="false" title="Tilted perspective view">3D</button>'+
   '<button type="button" id="fxFullscreen" aria-pressed="false" title="Fullscreen map">⛶<span class="fx-fs-label"> Fullscreen</span></button>';
  stage.append(view);
 
