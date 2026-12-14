@@ -36,4 +36,9 @@ def page(name: str, vendor_base: str = "app/static/vendor/") -> str:
     if ROUTE_SLOT in html:
         routes = (ROOT / "data" / "uae_routes.json").read_text(encoding="utf-8").replace("</", "<\\/")
         html = html.replace(ROUTE_SLOT, f'<script id="routeData" type="application/json">{routes}</script>', 1)
-    return html.replace("<head>", f"<head><script>window.FLEET_VENDOR_BASE={vendor_base!r};</script>", 1)
+    # Resolve against the app root: inside the dispatch bridge the srcdoc's base URL is the component path
+    # (/component/<name>/index.html), so a plain relative path would miss Streamlit's static folder.
+    root = "document.baseURI.replace(/component\\/.*$/, '')"
+    return html.replace(
+        "<head>", f"<head><script>window.FLEET_VENDOR_BASE=new URL({vendor_base!r}, {root}).href;</script>", 1
+    )

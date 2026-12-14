@@ -111,14 +111,24 @@ def test_basemaps_are_free_keyless_and_credited():
     satellite = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
     for name in ["fleetrelay.html", "fleet3d.html"]:
         html = read(name)
-        # dark vector chain: OpenFreeMap, CARTO Dark Matter, then the bundled Al Ain extract
-        assert "https://tiles.openfreemap.org/styles/dark" in html, name
-        assert "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" in html, name
         assert satellite in html, name
         assert re.search(r"Imagery © (<a [^>]*>)?Esri", html), name
         assert 'data-basemap="dark"' in html and 'data-basemap="satellite"' in html, name
         assert ">Dark Vector<" in html and ">Real Satellite<" in html, name
         assert not re.search(r"(api[_-]?key|access_token)=", html, re.I), name
+    # Live Map (MapLibre): OpenFreeMap dark, then CARTO Dark Matter, then the bundled extract.
+    live = read("fleet3d.html")
+    assert "https://tiles.openfreemap.org/styles/dark" in live
+    assert "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json" in live
+    # Dispatch Desk: plain raster tiles (no WebGL workers) over the bundled road underlay.
     desk = read("fleetrelay.html")
-    assert "/* MAPKIT_START */" in desk and "fill-extrusion" in desk
-    assert "#07080A" in desk and "#1E293B" in desk
+    assert "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" in desk
+    assert "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}" in desk
+    assert "dark_all" not in desk  # CARTO raster tiles now require an API key
+    assert "maplibre" not in desk.lower()
+    assert "pane.style.zIndex=basemap==='dark'?210:150" in desk  # bundled roads draw before any tile arrives
+
+
+def test_vendor_base_resolves_from_app_root_inside_component():
+    html = fleetassets.page("fleetrelay.html")
+    assert "window.FLEET_VENDOR_BASE=new URL('app/static/vendor/', document.baseURI.replace(/component\\/.*$/, '')).href" in html
