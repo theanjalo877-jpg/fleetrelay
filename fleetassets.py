@@ -27,9 +27,26 @@ def inline_leaflet(html: str) -> str:
     return html.replace(LEAFLET_JS_TAG, f"<script data-vendor=\"leaflet\">{_safe_script(js)}</script>", 1)
 
 
+FUTURISTIC_CSS = '<link rel="stylesheet" href="static/dispatch_futuristic.css" data-asset="futuristic">'
+FUTURISTIC_JS = '<script src="static/dispatch_futuristic.js" data-asset="futuristic"></script>'
+
+
+def inline_futuristic(html: str) -> str:
+    """Inline the Dispatch Desk's front-end layer so it loads inside Streamlit's srcdoc frames."""
+    static = ROOT / "static"
+    if FUTURISTIC_CSS in html:
+        css = (static / "dispatch_futuristic.css").read_text(encoding="utf-8")
+        html = html.replace(FUTURISTIC_CSS, f"<style data-asset=\"futuristic\">{css}</style>", 1)
+    if FUTURISTIC_JS in html:
+        js = (static / "dispatch_futuristic.js").read_text(encoding="utf-8").replace("</", "<\\/")
+        html = html.replace(FUTURISTIC_JS, f"<script data-asset=\"futuristic\">{js}</script>", 1)
+    return html
+
+
 def page(name: str, vendor_base: str = "app/static/vendor/") -> str:
     html = (ROOT / name).read_text(encoding="utf-8")
     html = inline_leaflet(html)
+    html = inline_futuristic(html)
     if MAP_SLOT in html:
         data = (ROOT / "al_ain_map.json").read_text(encoding="utf-8").replace("</", "<\\/")
         html = html.replace(MAP_SLOT, f'<script id="localMapData" type="application/json">{data}</script>', 1)

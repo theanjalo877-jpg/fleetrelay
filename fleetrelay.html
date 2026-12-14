@@ -9,8 +9,6 @@
 #map {position:relative;isolation:isolate;z-index:0;background:#07080A;touch-action:auto}
 /* Basemap tiles stream over the bundled road underlay; place labels from the extract only show until tiles arrive. */
 #map.tiles-live .leaflet-streetLabels-pane{display:none}
-#map .fr-obsidian{filter:brightness(.42) contrast(1.25) saturate(.7)}
-#map .leaflet-tileLabels-pane{filter:brightness(1.15)}
 #map .leaflet-tile-pane{transition:opacity .35s}
 .basemap-toggle{position:absolute;z-index:1000;top:58px;right:13px;display:flex;gap:2px;padding:3px;border-radius:999px;background:#07080Ae6;border:1px solid #ffffff1f;box-shadow:0 10px 30px #0006;backdrop-filter:blur(10px)}
 .basemap-toggle button{border:0;border-radius:999px;background:transparent;color:#cbd5e1;font-family:inherit;font-size:11.5px;font-weight:700;line-height:1;letter-spacing:.02em;padding:7px 12px;min-height:28px;cursor:pointer;white-space:nowrap}
@@ -316,6 +314,7 @@ License: GPL-2+
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
 -->
+<link rel="stylesheet" href="static/dispatch_futuristic.css" data-asset="futuristic">
 </head><body>
 <header class="fleet-header">
  <div class="row fleet-brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
@@ -345,7 +344,7 @@ License: GPL-2+
   <details id="toolsMenu"><summary>Tools</summary><div class="fleet-menu"><button id="driverBtn" class="small">Driver app <span id="notifCount"></span></button><button id="aboutBtn" class="small">About this project</button></div></details>
  </nav>
 </header>
-<main class="workspace"><section class="map-stage" aria-label="Dispatch map"><div id="map" role="region" aria-label="Interactive map of Al Ain with simulated fleet positions"></div><div id="mapStatus" class="map-status" hidden><span role="status" id="mapStatusText"></span> <button class="small" id="retryStreetMap" hidden>Retry map</button></div>
+<main class="workspace"><section class="map-stage" aria-label="Dispatch map"><div id="map" role="region" aria-label="Interactive map of the UAE with simulated fleet positions"></div><div id="mapStatus" class="map-status" hidden><span role="status" id="mapStatusText"></span> <button class="small" id="retryStreetMap" hidden>Retry map</button></div>
 <div class="topstrip"><div class="map-label"><strong id="mapTitle">Al Ain · Response district</strong><span><b class="mode-badge sim mini">SIMULATION</b> Real streets · Simulated fleet</span></div><div class="row"><select id="mapLanguage" aria-label="Map language"><option value="en">English</option><option value="ar" lang="ar">العربية</option></select><button id="pauseBtn" class="small">Pause motion</button><span class="pill" id="clock">09:40</span></div></div>
 <div class="basemap-toggle" role="group" aria-label="Base map"><button type="button" data-basemap="dark" aria-pressed="true">Dark Vector</button><button type="button" data-basemap="satellite" aria-pressed="false">Real Satellite</button></div>
 <div class="map-tools"><button id="searchMapBtn" aria-label="Search streets and places">⌕</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="resetMap" aria-label="Reset map view">⌖</button></div>
@@ -699,11 +698,10 @@ async function loadStreetMap(){
   }
   const priority=['city','district','landmark','street','local-street','poi'];
   localMapData.labels.sort((a,b)=>priority.indexOf(a[1])-priority.indexOf(b[1]));
-  streetMap.setMaxBounds(localMapData.bounds);
   // Instant underlay: the bundled road network sits beneath the tile pane, so roads and roundabouts
   // appear at once and the streamed tiles simply cover it (or it stays visible if tiles cannot load).
   const pane=streetMap.getPane('streetGeometry')||streetMap.createPane('streetGeometry');
-  pane.style.zIndex=basemap==='dark'?210:150;
+  pane.style.zIndex=150; // always beneath the tiles: no seam where the Al Ain extract ends
   const renderer=L.canvas({pane:'streetGeometry',padding:.35});
   for(const [kind,polygons] of Object.entries(localMapData.areas)){
    L.polygon(polygons,{renderer,stroke:false,fillColor:kind==='water'?'#0A1824':'#0B1712',fillOpacity:.9,interactive:false}).addTo(streetMap);
@@ -750,7 +748,7 @@ const BASEMAPS={
 let basemap='dark';const basemapLayers={};
 try{if(localStorage.getItem('fleetrelay-basemap')==='satellite')basemap='satellite';}catch{}
 function tileLayers(kind){
- return basemapLayers[kind]??=BASEMAPS[kind].map(([url,o])=>L.tileLayer(url,{maxZoom:19,keepBuffer:3,updateWhenZooming:false,crossOrigin:false,...o})
+ return basemapLayers[kind]??=BASEMAPS[kind].map(([url,o])=>L.tileLayer(url,{minZoom:6,maxZoom:19,noWrap:false,keepBuffer:4,crossOrigin:false,...o})
   .on('tileload',()=>map.classList.add('tiles-live')));
 }
 function setBasemap(kind){
@@ -761,9 +759,6 @@ function setBasemap(kind){
  if(!streetMap)return;
  for(const [k,layers] of Object.entries(basemapLayers))if(k!==kind)layers.forEach(l=>l.remove());
  tileLayers(kind).forEach(l=>{if(!streetMap.hasLayer(l))l.addTo(streetMap);});
- // Dark: our slate road network rides above the darkened canvas for crisp road telemetry.
- // Satellite: it drops beneath the imagery and only shows where a tile has not arrived.
- const roads=streetMap.getPane('streetGeometry');if(roads)roads.style.zIndex=kind==='dark'?210:150;
 }
 function setupMap(){
  if(!window.L){
@@ -771,7 +766,7 @@ function setupMap(){
   for(const id of ['zoomIn','zoomOut','resetMap'])$(id).disabled=true;
   return;
  }
- streetMap=L.map(map,{zoomControl:false,scrollWheelZoom:true,zoomSnap:.5,minZoom:11,maxZoom:19,maxBoundsViscosity:1});
+ streetMap=L.map(map,{zoomControl:false,scrollWheelZoom:true,zoomSnap:.5,minZoom:6,maxZoom:19,worldCopyJump:false});
  streetMap.attributionControl.setPrefix(false);
  streetMap.createPane('streetGeometry').style.zIndex=150;
  const labels=streetMap.createPane('tileLabels');labels.style.zIndex=250;labels.style.pointerEvents='none';
@@ -1630,6 +1625,7 @@ function syncSimulation(){
 document.addEventListener('visibilitychange',syncSimulation);
 startDesk();
 </script>
+<script src="static/dispatch_futuristic.js" data-asset="futuristic"></script>
 <script type="module">
 const fallback=document.querySelector('.fleet-motion');
 try {

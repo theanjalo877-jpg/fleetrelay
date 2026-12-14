@@ -1,0 +1,115 @@
+/* Dispatch Desk: cyber-obsidian map skin, cursor reaction, corridor HUD, slide-away desk drawer and
+   fullscreen. Front-end only; paired with dispatch_futuristic.js. */
+:root{--fx-cyan:#22d3ee;--fx-cyan-soft:#22d3ee33;--fx-obsidian:#07080A;--fx-glass:#0b1118d9;--fx-line:#ffffff1f;--drawer-w:368px}
+
+/* ---------- basemap skin ---------- */
+/* Esri's dark canvas is neutral grey, so hue-rotate alone has nothing to turn: a little sepia gives it a
+   hue, then brightness(1.22) contrast(1.18) hue-rotate saturate(1.4) tint it, and a final pass sinks
+   the land to obsidian so roads, interchanges and coastlines read as electric cyan-slate. */
+#map .fr-obsidian{filter:sepia(.6) brightness(1.22) contrast(1.18) hue-rotate(155deg) saturate(1.6) brightness(.74) contrast(1.4);opacity:.8!important}
+/* Esri's water is near-black, so any contrast boost crushes the Gulf into a void. The darkened canvas is drawn
+   at 80% over deep navy: water lifts to navy, land stays obsidian-teal and roads still glow cyan. */
+#map[data-basemap="dark"]{background:#0f3247}
+#map.tiles-live[data-basemap="dark"] .leaflet-streetGeometry-pane{opacity:0}
+#map .leaflet-tileLabels-pane{filter:brightness(1.2)}
+#map[data-basemap="dark"] .leaflet-tileLabels-pane{filter:sepia(.3) hue-rotate(150deg) saturate(1.6) brightness(1.35)}
+
+/* ---------- HUD: corridor jump bar, view controls, telemetry ---------- */
+.fx-hud{position:absolute;z-index:1000;display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--fx-glass);
+ border:1px solid var(--fx-line);box-shadow:0 10px 30px #0007,inset 0 0 0 1px #22d3ee14;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.fx-hud button{border:0;border-radius:999px;background:transparent;color:#cbd5e1;font-family:inherit;font-size:11.5px;font-weight:700;
+ letter-spacing:.02em;line-height:1;padding:7px 11px;min-height:28px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.fx-hud button:hover{color:#fff;background:#ffffff12}
+.fx-hud button[aria-pressed="true"]{background:var(--fx-cyan);color:var(--fx-obsidian)}
+.fx-hud button:focus-visible{outline:2px solid var(--fx-cyan);outline-offset:1px}
+.fx-corridors{top:12px;left:50%;transform:translateX(-50%)}
+.fx-view{top:104px;right:13px}
+.fx-telemetry{position:absolute;z-index:1000;top:52px;left:50%;transform:translateX(-50%);padding:5px 11px;border-radius:9px;
+ background:var(--fx-glass);border:1px solid var(--fx-line);color:#9fb3c8;font:600 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;
+ letter-spacing:.03em;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.fx-telemetry b{color:var(--fx-cyan);font-weight:700}
+.fx-telemetry[hidden]{display:none}
+
+/* ---------- cursor reticle ---------- */
+.fx-reticle{position:absolute;z-index:450;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;pointer-events:none;opacity:0;
+ border-radius:50%;border:1px solid #22d3ee8c;box-shadow:0 0 18px #22d3ee55,inset 0 0 12px #22d3ee33;transition:opacity .25s,width .2s,height .2s,margin .2s}
+.fx-reticle::before,.fx-reticle::after{content:"";position:absolute;background:#22d3eecc}
+.fx-reticle::before{left:50%;top:-7px;bottom:-7px;width:1px;transform:translateX(-.5px);
+ -webkit-mask:linear-gradient(#000 0 9px,transparent 9px calc(100% - 9px),#000 0);mask:linear-gradient(#000 0 9px,transparent 9px calc(100% - 9px),#000 0)}
+.fx-reticle::after{top:50%;left:-7px;right:-7px;height:1px;transform:translateY(-.5px);
+ -webkit-mask:linear-gradient(90deg,#000 0 9px,transparent 9px calc(100% - 9px),#000 0);mask:linear-gradient(90deg,#000 0 9px,transparent 9px calc(100% - 9px),#000 0)}
+.map-stage.fx-pointer .fx-reticle{opacity:1}
+.map-stage.fx-on-unit .fx-reticle{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:var(--fx-cyan);box-shadow:0 0 26px #22d3ee88,inset 0 0 16px #22d3ee44}
+.fx-glow{position:absolute;z-index:440;left:0;top:0;width:260px;height:260px;margin:-130px 0 0 -130px;pointer-events:none;opacity:0;
+ border-radius:50%;background:radial-gradient(circle,#22d3ee1f,transparent 62%);transition:opacity .3s}
+.map-stage.fx-pointer .fx-glow{opacity:1}
+
+/* ---------- unit hover: lift + route beam ---------- */
+.leaflet-marker-icon{transition:transform .18s ease,filter .18s ease}
+.leaflet-marker-icon.fx-lifted{filter:drop-shadow(0 10px 10px #000a) drop-shadow(0 0 10px #22d3eeaa);margin-top:-8px!important}
+.fx-beam{filter:drop-shadow(0 0 6px #22d3ee)}
+.fx-beam-core{stroke-dasharray:2 12;animation:fx-beam 0.9s linear infinite}
+@keyframes fx-beam{to{stroke-dashoffset:-14}}
+
+/* ---------- tilted (pitched) view ---------- */
+.map-stage>.topstrip,.map-stage>.map-tools,.map-stage>.legend,.map-stage>.map-status,.map-stage>.basemap-toggle{z-index:1000}
+.map-stage{background:linear-gradient(#0b1a24,#06121a 45%)}
+.map-stage #map{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.map-stage.fx-tilted #map{position:absolute!important;left:-30%;right:-30%;top:-38%;bottom:-8%;width:auto!important;height:auto!important;
+ transform:perspective(1500px) rotateX(46deg);transform-origin:50% 78%}
+.map-stage.fx-tilted::after{content:"";position:absolute;z-index:1;left:0;right:0;top:0;height:22%;pointer-events:none;
+ background:linear-gradient(#0b1a24f2,#0b1a2499 45%,transparent)}
+
+/* ---------- slide-away Operations Desk drawer (desktop) ---------- */
+@media (min-width:761px){
+ .workspace{position:relative;grid-template-columns:minmax(0,1fr)!important}
+ .workspace>.map-stage{grid-column:1/-1}
+ .workspace>.side{position:absolute!important;z-index:1001;top:12px;right:12px;width:var(--drawer-w)!important;height:var(--map-height)!important;
+  background:#fffef9e8;border:1px solid #ffffff66;border-radius:15px;box-shadow:0 24px 60px #0008;
+  backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);
+  transition:transform .45s cubic-bezier(.2,.75,.2,1),opacity .35s;overflow:hidden}
+ .workspace.fx-desk-closed>.side{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}
+ .fx-drawer-tab{position:absolute;z-index:1002;top:calc(12px + var(--map-height) / 2);right:calc(12px + var(--drawer-w));translate:0 -50%; /* not transform: the desk's button:active style replaces transforms */
+  writing-mode:vertical-rl;padding:14px 7px;border-radius:10px 0 0 10px;border:1px solid var(--fx-line);border-right:0;
+  background:var(--fx-glass);color:#e2e8f0;font-family:inherit;font-size:11px;font-weight:700;line-height:1;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
+  box-shadow:-8px 10px 24px #0006;transition:right .45s cubic-bezier(.2,.75,.2,1),background .2s}
+ .fx-drawer-tab:hover{background:#0f1b26}
+ .workspace.fx-desk-closed .fx-drawer-tab{right:12px;background:var(--fx-cyan);color:var(--fx-obsidian)}
+ /* keep right-hand map HUD clear of the open drawer */
+ .workspace:not(.fx-desk-closed) .map-stage .topstrip{right:calc(var(--drawer-w) + 26px)}
+ .workspace:not(.fx-desk-closed) .map-stage .basemap-toggle,
+ .workspace:not(.fx-desk-closed) .map-stage .fx-view{right:calc(var(--drawer-w) + 26px)}
+ .workspace:not(.fx-desk-closed) .map-stage .fx-corridors,
+ .workspace:not(.fx-desk-closed) .map-stage .fx-telemetry{left:calc(50% - var(--drawer-w) / 2)}
+ .workspace:not(.fx-desk-closed) .map-stage .leaflet-bottom.leaflet-right{margin-right:calc(var(--drawer-w) + 14px)}
+ .map-stage .topstrip,.map-stage .basemap-toggle,.map-stage .fx-view,.map-stage .fx-corridors,.map-stage .fx-telemetry,
+ .map-stage .leaflet-bottom.leaflet-right{transition:right .45s cubic-bezier(.2,.75,.2,1),left .45s cubic-bezier(.2,.75,.2,1),margin .45s}
+}
+@media (min-width:761px) and (max-width:1180px){:root{--drawer-w:330px}.fx-telemetry{display:none}}
+
+/* ---------- phones: desk below the map, collapsible ---------- */
+@media (max-width:760px){
+ .fx-drawer-tab{grid-column:1/-1;width:100%;padding:9px 12px;border-radius:11px;border:1px solid var(--line,#dce3d9);background:#fffef9;color:#19312e;
+  font-family:inherit;font-size:12px;font-weight:700;line-height:1;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+ .workspace.fx-desk-closed>.side{display:none}
+ .workspace{grid-template-rows:var(--map-height) auto auto auto auto!important}
+ .workspace.fx-full{grid-template-rows:var(--map-height)!important}
+ .fx-corridors{top:106px;left:8px;transform:none}
+ .fx-corridors button{padding:6px 9px;font-size:10.5px}
+ .fx-view{top:auto;bottom:96px;right:8px}
+ .fx-view button{padding:6px 9px;font-size:10.5px}
+ .fx-view .fx-fs-label{display:none}
+ .fx-telemetry,.fx-reticle,.fx-glow{display:none}
+}
+@media (pointer:coarse){.fx-reticle,.fx-glow,.fx-telemetry{display:none}}
+
+/* ---------- fullscreen / expanded viewport ---------- */
+.workspace.fx-full{position:fixed!important;inset:0;z-index:2147483000;margin:0;padding:12px;background:#07080A;
+ --map-height:calc(100dvh - 24px);grid-template-rows:var(--map-height)!important;overflow:hidden}
+.workspace.fx-full>:not(.map-stage):not(.side):not(.fx-drawer-tab){display:none!important}
+@media (max-width:760px){.workspace.fx-full>.side,.workspace.fx-full>.fx-drawer-tab{display:none!important}}
+.workspace.fx-full .map-stage{height:var(--map-height)}
+
+@media (prefers-reduced-motion:reduce){
+ .map-stage #map,.workspace>.side,.fx-drawer-tab,.fx-beam-core{transition:none!important;animation:none!important}
+}

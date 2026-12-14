@@ -126,9 +126,24 @@ def test_basemaps_are_free_keyless_and_credited():
     assert "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}" in desk
     assert "dark_all" not in desk  # CARTO raster tiles now require an API key
     assert "maplibre" not in desk.lower()
-    assert "pane.style.zIndex=basemap==='dark'?210:150" in desk  # bundled roads draw before any tile arrives
+    assert "pane.style.zIndex=150" in desk  # bundled roads sit beneath the tiles: instant, but never a seam
+    assert "setMaxBounds" not in desk and "minZoom:6" in desk  # whole-UAE coverage
 
 
 def test_vendor_base_resolves_from_app_root_inside_component():
     html = fleetassets.page("fleetrelay.html")
     assert "window.FLEET_VENDOR_BASE=new URL('app/static/vendor/', document.baseURI.replace(/component\\/.*$/, '')).href" in html
+
+
+def test_dispatch_futuristic_layer_is_front_end_only_and_inlined():
+    css = read("static/dispatch_futuristic.css")
+    js = read("static/dispatch_futuristic.js")
+    assert "hue-rotate" in css and ".fx-drawer-tab" in css and ".fx-full" in css
+    for needle in ["Whole UAE", "requestFullscreen", "Hide desk", "Operations desk", "data-pitch"]:
+        assert needle in js, needle
+    # no storage/session calls from the cosmetic layer
+    assert "workspaceCall" not in js and "dispatchStore" not in js
+    assert "3D" not in js  # visible labels stay free of "3D" (see the no-3D label rule)
+    html = fleetassets.page("fleetrelay.html")
+    assert 'href="static/dispatch_futuristic.css"' not in html and 'src="static/dispatch_futuristic.js"' not in html
+    assert html.count('data-asset="futuristic"') == 2
