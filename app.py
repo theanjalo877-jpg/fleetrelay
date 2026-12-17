@@ -15,9 +15,33 @@ st.html('''<style>
 [data-testid="stVerticalBlock"]{gap:0!important}
 [data-testid="stHeader"]{display:none!important}
 .st-key-fr_nav{position:fixed!important;left:-10000px!important;top:0;width:1px!important;height:1px!important;overflow:hidden}
-iframe[title$="dispatch_desk"],iframe[title^="FleetRelay"]{display:block;width:100%!important;height:100dvh!important;min-height:640px;border:0!important}
-[data-testid="stElementContainer"]:has(iframe){height:100dvh!important;min-height:640px}
+iframe[title$="dispatch_desk"],iframe[title^="FleetRelay"]{display:block;width:100%!important;height:calc(100dvh - 41px)!important;min-height:640px;border:0!important}
+[data-testid="stElementContainer"]:has(iframe){height:calc(100dvh - 41px)!important;min-height:640px}
 </style>''')
+
+
+# Preserve bookmarked workspaces and deep links. The branded page launches this app.
+st.html("""
+<style>
+a.aw-product, a.aw-product:visited {
+  display:flex; justify-content:center; align-items:center; gap:8px;
+  min-height:40px; padding:0 4px; background:#110e0c; color:#ffda97;
+  text-decoration:none; font:500 clamp(12px,3.6vw,15px)/1.3 system-ui,sans-serif;
+  border-bottom:1px solid #805f39;
+}
+a.aw-product:is(:hover,:focus-visible) {color:#fff3d9; background:#30231b}
+a.aw-product:focus-visible {outline:2px solid #ffda97; outline-offset:-3px}
+@media (prefers-reduced-motion:no-preference) {
+  .aw-product span {animation:aw-unfold .65s ease-out}
+  .aw-product b {transition:transform .25s ease}
+  .aw-product:is(:hover,:focus-visible) b {transform:translate(2px,-2px)}
+}
+@keyframes aw-unfold {from{opacity:0; transform:translateY(5px)}}
+</style>
+<a class="aw-product" href="https://fleetrelay.anjalowilson.com/" target="_blank" rel="noopener noreferrer">
+  <span>fleetrelay.anjalowilson.com</span><b aria-hidden="true">↗</b>
+</a>
+""")
 
 VIEWS = {"UAE Live Map": "fleet3d.html", "Dispatch Desk": "fleetrelay.html"}
 start = "Dispatch Desk" if st.query_params.get("view") == "dispatch" else "UAE Live Map"
